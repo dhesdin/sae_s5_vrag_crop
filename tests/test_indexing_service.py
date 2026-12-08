@@ -1,4 +1,9 @@
-from v_crop_rag.service.indexing_service import IndexingState
+from pathlib import Path
+
+import pytest
+
+from tests.test_core import DownVLM, FakeEmbedding, FakeIndex, FakeVLM, build_description_json
+from v_crop_rag.service.indexing_service import IndexingState, run_indexing
 
 
 # a fresh state is case 1 of the contract: never started
@@ -48,3 +53,65 @@ def test_states_do_not_share_failed_list():
     first.failed.append({"image": "a.jpg", "reason": "bad json"})
 
     assert second.failed == []
+
+
+class BrokenVLM(FakeVLM):
+    """Fake VLM: an unexpected error, which is not an Ollama connection error."""
+
+    def __init__(self):
+        super().__init__(response="")
+
+    async def generate(self, prompt, image):
+        raise RuntimeError("disk full")
+
+
+IMAGES = [Path("a.jpg"), Path("b.jpg")]
+
+
+# case 3 of the contract: every image processed, status "done"
+@pytest.mark.asyncio
+async def test_run_indexing_ends_done():
+    state = IndexingState()
+
+    await run_indexing(state, IMAGES, FakeVLM(build_description_json()), FakeEmbedding(), FakeIndex())
+
+    assert state.status == "done"
+    assert state.total == 2
+    assert state.done == 2
+    assert state.indexed == 2
+    assert state.error is None
+
+
+# bad VLM answers are listed in failed, but the run still ends "done"
+@pytest.mark.asyncio
+async def test_run_indexing_with_failed_images_ends_done():
+    state = IndexingState()
+
+    await run_indexing(state, IMAGES, FakeVLM("not json at all"), FakeEmbedding(), FakeIndex())
+
+    assert state.status == "done"
+    assert state.done == 2
+    assert [entry["image"] for entry in state.failed] == ["a.jpg", "b.jpg"]
+
+
+# case 4 of the contract: Ollama down, the error is stored and never raised
+@pytest.mark.asyncio
+async def test_run_indexing_ollama_down_ends_error():
+    state = IndexingState()
+
+    await run_indexing(state, IMAGES, DownVLM(), FakeEmbedding(), FakeIndex())
+
+    assert state.status == "error"
+    assert state.error == "Serveur Ollama injoignable"
+    assert state.done == 0
+
+
+# any other error is stored too, so the state never stays "running"
+@pytest.mark.asyncio
+async def test_run_indexing_unexpected_error_ends_error():
+    state = IndexingState()
+
+    await run_indexing(state, IMAGES, BrokenVLM(), FakeEmbedding(), FakeIndex())
+
+    assert state.status == "error"
+    assert "disk full" in state.error
