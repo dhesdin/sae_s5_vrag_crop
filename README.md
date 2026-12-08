@@ -247,6 +247,31 @@ results = await search_image("un vélo bleu", embedding, index, k=3)
 plus proche) et `matched` son texte, ce qui explique pourquoi l'image est
 remontée.
 
+## Lancer l'application
+
+La recherche exige le réseau de l'IUT (serveur Ollama) et un index
+`data/chroma` existant (voir Utilisation). Sans index, l'API répond 500,
+sans Ollama elle répond 503.
+
+Backend (API sur http://localhost:8000), depuis la racine du dépôt :
+
+```bash
+python -m backend.main
+```
+
+Front (http://localhost:5173) :
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Ou les deux avec Docker (front sur http://localhost:8080, `data/` monté en
+volume) :
+
+```bash
+docker compose up --build
+```
+
 ## Commandes du Makefile
 
 | Commande | Description |

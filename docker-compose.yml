@@ -1,0 +1,22 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # Chroma index (data/chroma), built on the IUT network, read and written by the backend
+      - ./data:/app/data
+    environment:
+      # Passed only if set on the host, otherwise the default from v_crop_rag.config is used
+      - VCROP_OLLAMA_URL
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      - backend

@@ -34,3 +34,6 @@ chroma_data/
 # OS
 .DS_Store
 site/
+
+# IDE
+.idea/
