@@ -47,7 +47,7 @@ async def search_images(query: str, k: int = 5) -> list[dict]:
         k (int, optional): The maximum number of images to return. Defaults to 5.
 
     Returns:
-        list[dict]: At most k results, sorted by increasing distance. Each result
+        list[dict]: At most k results, ranked by distance, lowered by a bonus when the label of an object is named in the query. Each result
             has the keys "image" (file name, e.g. "market_0.jpg"), "distance"
             (float, smaller means closer), "similarity" (float, cosine similarity
             from -1 to 1, higher means closer) and "matched" (text of the closest

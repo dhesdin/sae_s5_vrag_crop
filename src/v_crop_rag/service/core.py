@@ -1,3 +1,4 @@
+import re
 import time
 from pathlib import Path
 
@@ -7,6 +8,9 @@ from v_crop_rag.service.parsing import VLMResponseParsingError, parse_vlm_respon
 from v_crop_rag.service.prompts import build_extraction_prompt
 from v_crop_rag.service.utils import bbox_to_metadata, image_to_metadata, object_to_text
 from v_crop_rag.storage.base import BaseVectorIndex
+
+# distance removed from an element whose label is named in the query (arbitrary value, not tuned)
+LABEL_BONUS = 0.1
 
 
 # helper for existing ids
@@ -143,6 +147,14 @@ async def index_dataset(image_paths: list[Path], vlm: BaseVLM, embedding: BaseEm
 
 
 # REQUEST BY USER
+def _ranking_score(result, query: str) -> float:
+    """Distance of an element, lowered when its label appears as a whole word in the query."""
+    label = result.metadata.get("label", "").lower()
+    if label and re.search(rf"\b{re.escape(label)}\b", query.lower()):
+        return result.distance - LABEL_BONUS
+    return result.distance
+
+
 async def search_image(query: str, embedding: BaseEmbedding, index: BaseVectorIndex, k: int = 5) -> list[dict]:
     """Search the indexed images that best match a text query.
 
@@ -160,7 +172,8 @@ async def search_image(query: str, embedding: BaseEmbedding, index: BaseVectorIn
         ValueError: If query is empty or only whitespace, or k is lower than 1.
 
     Returns:
-        list[dict]: At most k dicts sorted by ascending distance, one per image, with the keys
+        list[dict]: At most k dicts ranked by distance, lowered by LABEL_BONUS when the label of an object
+            is named in the query, one per image, with the keys
             "image" (file name), "distance" (of its closest element), "similarity" (relevance score of that element, 1 = same)
             and "matched" (text of that element).
     """
@@ -186,9 +199,9 @@ async def search_image(query: str, embedding: BaseEmbedding, index: BaseVectorIn
     results = index.query(vector=query_vector, k=k * ELEMENTS_PER_IMAGE)
 
     # GROUP BY IMAGE
-    # results are sorted by ascending distance, so the first entry seen for an image is its best one
+    # elements are ranked by score, so the first entry seen for an image is its best one
     best_by_image: dict[str, dict] = {}
-    for result in results:
+    for result in sorted(results, key=lambda r: _ranking_score(r, query)):
         image_name = result.metadata["image"]
         if image_name not in best_by_image:
             best_by_image[image_name] = {
@@ -198,5 +211,5 @@ async def search_image(query: str, embedding: BaseEmbedding, index: BaseVectorIn
                 "matched": result.metadata["text"],
             }
 
-    sorted_images = sorted(best_by_image.values(), key=lambda x: x["distance"])  # trash the first key by keeping only values and sorted by dist
-    return sorted_images[:k]
+    # the dict keeps insertion order, so the images are already ranked
+    return list(best_by_image.values())[:k]
