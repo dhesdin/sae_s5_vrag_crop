@@ -79,8 +79,9 @@ Indexation (une fois par image)                        Recherche (à chaque requ
 4. Les vecteurs sont stockés dans ChromaDB avec leurs métadonnées (image
    source, type d'élément, texte, position, bounding box).
 5. À la recherche, la requête texte est vectorisée par le même modèle, sans
-   repasser par le VLM. Les éléments les plus proches sont regroupés par
-   image et les images sont renvoyées classées par distance.
+   repasser par le VLM. Les éléments les plus proches sont classés par
+   distance, avec un bonus de 0,1 quand le label d'un objet est un mot entier
+   de la requête, puis regroupés par image.
 
 Les trois fonctions sont dans `src/v_crop_rag/service/core.py` :
 `index_image`, `index_dataset` et `search_image`.
@@ -235,7 +236,7 @@ Lancer les 10 requêtes d'évaluation sur cet index :
 python scripts/manual_eval_search.py
 ```
 
-Depuis Python, `search_image` renvoie une ligne par image, la plus proche en
+Depuis Python, `search_image` renvoie une ligne par image, la mieux classée en
 premier :
 
 ```python
@@ -243,9 +244,9 @@ results = await search_image("un vélo bleu", embedding, index, k=3)
 # [{"image": "bicycle_1.jpg", "distance": 0.459, "matched": "un vélo bleu appuyé contre un mur"}, ...]
 ```
 
-`distance` est celle de l'élément le plus proche de l'image (plus petite =
-plus proche) et `matched` son texte, ce qui explique pourquoi l'image est
-remontée.
+`distance` est celle de l'élément le mieux classé de l'image, sans le bonus
+(plus petite = plus proche), et `matched` son texte, ce qui explique pourquoi
+l'image est remontée.
 
 ## Lancer l'application
 

@@ -132,16 +132,23 @@ C'est une extension possible, hors du périmètre actuel.
 
 L'index stocke des éléments, mais l'utilisateur cherche des images.
 `search_image` renvoie donc une ligne par image `{image, distance,
-matched}`, où `distance` et `matched` sont ceux de l'élément le plus proche.
+matched}`, où `distance` et `matched` sont ceux de l'élément le mieux classé.
 Pour avoir assez d'images différentes après regroupement, ChromaDB est
 interrogé avec `k × ELEMENTS_PER_IMAGE` éléments (10, constante dans
 `config.py` ajoutée avec l'accord du Bloc B). Le 10 vient des 11 entrées
 mesurées sur `market_0.jpg` ; il reste à vérifier en comptant les doublons
 sur les requêtes d'évaluation.
 
-Le regroupement garde le premier élément vu pour chaque image, ce qui
-suppose que ChromaDB renvoie les résultats par distance croissante. Le
-regroupement lit `metadata["image"]`, présent sur toutes les entrées, au
+Avant le regroupement, les éléments sont classés par distance, avec un
+bonus de 0,1 retiré à la distance d'un objet dont la métadonnée `label`
+apparaît comme mot entier dans la requête, sans tenir compte de la casse
+(`LABEL_BONUS` et `_ranking_score` dans `core.py`). Le classement combine
+ainsi la similarité vectorielle et les métadonnées. Le bonus ne sert qu'au
+classement : la `distance` renvoyée reste celle calculée par ChromaDB.
+
+Le regroupement garde ensuite le premier élément vu pour chaque image, donc
+son élément le mieux classé, sans dépendre de l'ordre renvoyé par ChromaDB.
+Le regroupement lit `metadata["image"]`, présent sur toutes les entrées, au
 lieu de découper l'id.
 
 ### Requête limitée à 100 caractères

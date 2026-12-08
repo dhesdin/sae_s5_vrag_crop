@@ -489,3 +489,13 @@ async def test_search_truncates_long_query():
     await search_image("a" * 150, embedding, FakeIndex())
 
     assert len(embedding.texts[0]) == 100
+
+
+# a label named in the query beats a slightly closer element
+@pytest.mark.asyncio
+async def test_search_ranks_label_match_first():
+    close = make_result("a:0", 0.50, "a.jpg")
+    labelled = make_result("b:0", 0.55, "b.jpg")
+    labelled.metadata["label"] = "vélo"
+    found = await search_image("un vélo", FakeEmbedding(), FakeIndex([close, labelled]))
+    assert [row["image"] for row in found] == ["b.jpg", "a.jpg"]

@@ -383,7 +383,8 @@ Rendre la recherche utilisable et mesurée (sprint 3) : `search_image`, indexati
 
 - 13/11 : `search_image(query, embedding, index, k=5)` écrite dans `service/core.py` :
   gardes, embedding de la requête, `index.query` avec `k * ELEMENTS_PER_IMAGE` éléments,
-  regroupement par image (élément le plus proche), tri par distance, coupe à k. Une
+  regroupement par image (élément le plus proche), tri par distance (remplacé le
+  08/12 par un classement avec bonus de label), coupe à k. Une
   ligne par image : `{image, distance, matched}`. Constante `ELEMENTS_PER_IMAGE = 10`
   ajoutée dans `config.py` avec l'accord de Frédéric.
 - 23-25/11 : 9 tests de `search_image` (une ligne par image, élément le plus proche
@@ -493,3 +494,24 @@ Le Bloc C (Mathys) ne doit parler qu'à une fonction de service de moi-même. `s
 
 - Branchement de l'API par Mathys.
 - Frédéric : suppression par image, métrique cosinus (la collection est toujours créée sans réglage), renommer `VectoreSearchResult`.
+
+## Séance du 08/12/2026
+
+### Ce qui a été fait
+
+- Classement de `search_image` : la similarité vectorielle est combinée avec une métadonnée. Un bonus `LABEL_BONUS = 0.1` est retiré à la distance d'un élément dont le `label` (métadonnée des objets) apparaît comme mot entier dans la requête, sans tenir compte de la casse. Les éléments sont triés sur ce score avant le regroupement par image. La `distance` renvoyée reste celle de Chroma, sans le bonus.
+- 1 test : un label nommé dans la requête passe devant un élément un peu plus proche. 168 tests au `make test`, lint propre.
+
+### Décisions techniques
+
+- Solution volontairement simple : un bonus fixe sur la distance, pas de modèle de re-ranking.
+- Limites connues :
+  - pas de synonymes : une requête « moto » ne profite pas du label « scooter » ;
+  - pas de pluriels : « vélos » ne correspond pas au label « vélo » ;
+  - un label de plusieurs mots doit apparaître tel quel dans la requête ;
+  - seuls les `k * ELEMENTS_PER_IMAGE` éléments (`k * 10`) renvoyés par Chroma sont reclassés : un objet absent de cette liste ne remonte pas, même si son label est dans la requête ;
+  - la valeur 0,1 est arbitraire, non réglée sur les 10 requêtes d'évaluation.
+
+### Points ouverts
+
+- Effet sur le score de l'évaluation (9/10 en top 3 dans essai-4) pas encore mesuré.
