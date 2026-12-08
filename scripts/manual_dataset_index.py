@@ -2,7 +2,7 @@ import asyncio
 import time
 from pathlib import Path
 
-from v_crop_rag.config import EMBEDDING_MODEL, OLLAMA_URL, VLM_MODEL
+from v_crop_rag.config import EMBEDDING_MODEL, OLLAMA_URL, VLM_MODEL, VLM_TEMPERATURE
 from v_crop_rag.ollama_client.embedding import OllamaEmbedding
 from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaWrapper
 from v_crop_rag.ollama_client.vlm import OllamaVLM
@@ -35,11 +35,11 @@ async def main() -> None:
     images = list_dataset_images(Path("dataset"))
 
     # call models
-    vlm = OllamaVLM(client=client, model=VLM_MODEL)
+    vlm = OllamaVLM(client=client, model=VLM_MODEL, temperature=VLM_TEMPERATURE)
     embedding = OllamaEmbedding(client=client, model=EMBEDDING_MODEL)
     index = ChromaVectorIndex(path=CHROMA_PATH, collection_name=COLLECTION_NAME)
 
-    print("Models:", VLM_MODEL, EMBEDDING_MODEL)
+    print("Models:", VLM_MODEL, EMBEDDING_MODEL, "| VLM temperature:", vlm.temperature)
     print("Images to index:", len(images))
 
     start = time.perf_counter()

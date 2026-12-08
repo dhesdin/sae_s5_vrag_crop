@@ -12,7 +12,7 @@ from v_crop_rag.service.prompts import build_extraction_prompt
 # Home model
 #MODEL = "qwen3-vl:2b-instruct" 
 
-IMAGE_PATH = Path("dataset/market_0.jpg")
+IMAGE_PATH = Path("dataset/desktop_0.jpg")
 
 
 async def main():
@@ -23,10 +23,10 @@ async def main():
     # client = OllamaWrapper(base_url="http://localhost:11434")
 
     if not await client.is_server_running():
-        raise SystemExit("The Ollama server is not reachable at {config.OLLAMA_URL}.")
+        raise SystemExit(f"The Ollama server is not reachable at {config.OLLAMA_URL}.")
     
     #  vlm call
-    vlm = OllamaVLM(client=client, model=config.VLM_MODEL)
+    vlm = OllamaVLM(client=client, model=config.VLM_MODEL, temperature=config.VLM_TEMPERATURE)
 
     prompt = build_extraction_prompt()
 
@@ -36,7 +36,7 @@ async def main():
 
     print(f"Raw Response from VLM : {raw_response}")
     print(f"LENGTH characters from response VLM : {len(raw_response)}")
-
+    print(f"VLM temperature : {vlm.temperature}")
 
 if __name__  == "__main__":
     asyncio.run(main())
