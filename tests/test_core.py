@@ -362,6 +362,51 @@ async def test_index_dataset_stops_on_connection_error():
         await index_dataset([Path("a.jpg")], DownVLM(), FakeEmbedding(), FakeIndex())
 
 
+# records (indexed, skipped, failed) counts each time index_dataset reports progress
+def make_progress_recorder():
+    calls = []
+
+    def on_progress(progress):
+        calls.append((len(progress["indexed"]), len(progress["skipped"]), len(progress["failed"])))
+
+    return calls, on_progress
+
+
+# progress is reported after each image, skipped ones included
+@pytest.mark.asyncio
+async def test_index_dataset_reports_progress_after_each_image():
+    vlm = FakeVLM(build_description_json())
+    index = FakeIndex()
+    await index_dataset([Path("a.jpg")], vlm, FakeEmbedding(), index)  # a.jpg is now indexed
+    calls, on_progress = make_progress_recorder()
+
+    await index_dataset([Path("a.jpg"), Path("b.jpg")], vlm, FakeEmbedding(), index, on_progress=on_progress)
+
+    assert calls == [(0, 1, 0), (1, 1, 0)]
+
+
+# failed images count as progress too, so the bar can reach 100 %
+@pytest.mark.asyncio
+async def test_index_dataset_reports_failed_images_as_progress():
+    vlm = FakeVLM("not json at all")
+    calls, on_progress = make_progress_recorder()
+
+    await index_dataset([Path("a.jpg"), Path("b.jpg")], vlm, FakeEmbedding(), FakeIndex(), on_progress=on_progress)
+
+    assert calls == [(0, 0, 1), (0, 0, 2)]
+
+
+# an error stops the run: the interrupted image is never reported
+@pytest.mark.asyncio
+async def test_index_dataset_no_progress_for_interrupted_image():
+    calls, on_progress = make_progress_recorder()
+
+    with pytest.raises(OllamaConnectionError):
+        await index_dataset([Path("a.jpg")], DownVLM(), FakeEmbedding(), FakeIndex(), on_progress=on_progress)
+
+    assert calls == []
+
+
 # two elements of the same image give a single result
 @pytest.mark.asyncio
 async def test_search_returns_one_result_per_image():
