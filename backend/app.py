@@ -11,7 +11,6 @@ CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173", "http://localh
 
 
 class App(FastAPI):
-
     def __init__(self) -> None:
         super().__init__(title="API")
         self.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
