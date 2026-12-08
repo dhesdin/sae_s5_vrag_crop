@@ -1,0 +1,12 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY . /app
+
+# Editable install: ROOT_DIR in v_crop_rag.config is computed from the sources location,
+# so the sources must stay in /app (data/chroma and dataset/ are looked up there)
+RUN pip install --no-cache-dir -e .
+
+EXPOSE 8000
+CMD ["python", "-m", "backend.main"]
