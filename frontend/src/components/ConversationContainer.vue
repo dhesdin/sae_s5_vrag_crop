@@ -15,6 +15,7 @@
       </header>
       <div class="conversation-messages" aria-live="polite">
         <MessageBubble v-for="m in messages" :key="m.id" :response="m" />
+        <p v-if="isLoading" class="loading">Recherche en cours...</p>
       </div>
       <form class="conversation-form" @submit="submitMessage">
         <div class="conversation-field">
@@ -25,7 +26,7 @@
           v-model="messageQuery"
           placeholder="Décrivez votre recherche..."
         />
-          <button class="conversation-button" type="submit" aria-label="Lancer la recherche">
+          <button class="conversation-button" type="submit" aria-label="Lancer la recherche" :disabled="isLoading">
             <span>Rechercher</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i>
           </button>
         </div>
@@ -43,7 +44,7 @@ import { useGlobalVarStore } from '../stores/globabVar.store'
 import { handleSearch } from '@/scripts/script'
 
 const messagesStore = useMessagesStore()
-const { messages } = storeToRefs(messagesStore)
+const { messages, isLoading } = storeToRefs(messagesStore)
 const globalVarStore = useGlobalVarStore()
 const { isSearch, searchQuery, showConversation } = storeToRefs(globalVarStore)
 const messageQuery = ref('')
@@ -127,6 +128,12 @@ function closeConversation() {
   min-height: 0;
   overflow-y: auto;
   padding: .5rem 1.5rem 1.25rem;
+}
+
+.loading {
+  margin: 1rem 0;
+  color: var(--color-ink-muted);
+  font-size: .85rem;
 }
 
 .close-button {

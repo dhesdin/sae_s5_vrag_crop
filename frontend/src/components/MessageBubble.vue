@@ -1,13 +1,25 @@
 <template>
-  <div class="message-container" :class="{ 'is-assistant': response.sender == '1' }">
+  <div class="message-container" :class="{ 'is-assistant': response.sender == '1', 'has-results': response.results?.length }">
     <span class="sender">{{ response.sender == '1' ? 'Aspect' : 'Vous' }}</span>
-    <p class="content">{{ response.content }}</p>
+    <p v-if="response.error" class="content error">{{ response.error }}</p>
+    <p v-else-if="response.content" class="content">{{ response.content }}</p>
+    <ol v-if="response.results?.length" class="results">
+      <li v-for="r in response.results" :key="r.image" class="result">
+        <span class="rank">#{{ r.rank }}</span>
+        <img :src="`${API_URL}/dataset/${r.image}`" :alt="r.matched" loading="lazy" />
+        <div class="result-info">
+          <span class="score">Score : {{ r.similarity.toFixed(2) }}</span>
+          <span class="matched">{{ r.matched }}</span>
+        </div>
+      </li>
+    </ol>
     <span class="date">{{ response.time }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
 import type { ChatMessage } from '@/models/ChatMessage';
+import { API_URL } from '@/scripts/api';
 
 defineProps<{
   response: ChatMessage
@@ -15,6 +27,59 @@ defineProps<{
 </script>
 
 <style scoped>
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  margin: .2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.result img {
+  width: 96px;
+  height: 72px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border-radius: 8px;
+  background: rgba(24, 24, 24, .06);
+}
+
+.rank {
+  min-width: 2rem;
+  color: var(--color-violet);
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.result-info {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  min-width: 0;
+}
+
+.score {
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.matched {
+  color: var(--color-ink-muted);
+  font-size: .8rem;
+  overflow-wrap: break-word;
+}
+
+.error { color: #b42318; }
+
+.message-container.has-results { width: 100%; max-width: 100%; }
+
 .message-container {
   display: flex;
   flex-direction: column;
