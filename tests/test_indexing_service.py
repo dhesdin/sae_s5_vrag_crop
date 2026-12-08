@@ -3,7 +3,9 @@ from pathlib import Path
 import pytest
 
 from tests.test_core import DownVLM, FakeEmbedding, FakeIndex, FakeVLM, build_description_json
-from v_crop_rag.service.indexing_service import IndexingState, run_indexing
+from v_crop_rag.config import VLM_TEMPERATURE
+from v_crop_rag.service import indexing_service
+from v_crop_rag.service.indexing_service import INDEXING_TIMEOUT_S, IndexingAlreadyRunningError, IndexingState, run_indexing
 
 
 # a fresh state is case 1 of the contract: never started
@@ -115,3 +117,62 @@ async def test_run_indexing_unexpected_error_ends_error():
 
     assert state.status == "error"
     assert "disk full" in state.error
+
+
+# the real dependencies follow the configuration: VLM temperature and long indexing timeout
+def test_build_indexing_dependencies_uses_config(monkeypatch, tmp_path):
+    monkeypatch.setattr(indexing_service, "CHROMA_PATH", tmp_path / "chroma")
+
+    vlm, embedding, index = indexing_service.build_indexing_dependencies()
+
+    assert vlm.temperature == VLM_TEMPERATURE
+    assert vlm._client._timeout_s == INDEXING_TIMEOUT_S
+
+
+@pytest.fixture
+def fake_indexing(monkeypatch):
+    """Fresh module state, a fake dataset of 2 images and fake models: no Ollama, no Chroma."""
+    monkeypatch.setattr(indexing_service, "_state", IndexingState())
+    monkeypatch.setattr(indexing_service, "_task", None)
+    monkeypatch.setattr(indexing_service, "list_dataset_images", lambda: IMAGES)
+    monkeypatch.setattr(indexing_service, "build_indexing_dependencies", lambda: (FakeVLM(build_description_json()), FakeEmbedding(), FakeIndex()))
+
+
+def test_state_is_idle_before_any_run(fake_indexing):
+    assert indexing_service.get_indexing_state()["status"] == "idle"
+
+
+# "running" is visible right after start_indexing, before the background task has even started
+@pytest.mark.asyncio
+async def test_start_indexing_is_running_right_away(fake_indexing):
+    indexing_service.start_indexing()
+
+    state = indexing_service.get_indexing_state()
+    assert state["status"] == "running"
+    assert state["total"] == 2
+
+    await indexing_service._task  # let the background run finish
+    assert indexing_service.get_indexing_state()["status"] == "done"
+
+
+# a second click while running is refused (409 in the API)
+@pytest.mark.asyncio
+async def test_second_start_while_running_is_refused(fake_indexing):
+    indexing_service.start_indexing()
+
+    with pytest.raises(IndexingAlreadyRunningError):
+        indexing_service.start_indexing()
+
+    await indexing_service._task
+
+
+# once a run is over, a new one can be started (e.g. after adding images)
+@pytest.mark.asyncio
+async def test_can_start_again_after_done(fake_indexing):
+    indexing_service.start_indexing()
+    await indexing_service._task
+
+    indexing_service.start_indexing()
+
+    assert indexing_service.get_indexing_state()["status"] == "running"
+    await indexing_service._task
