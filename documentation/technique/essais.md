@@ -95,6 +95,39 @@ l'état font partie du texte indexé, et qu'une requête réduite au nom de
 l'objet s'en éloigne trop. Elle repose sur deux cas seulement et n'a pas été
 testée plus largement.
 
+## 5. Reprise de l'indexation
+
+Sortie : `essai-7-reprise-indexation.md`.
+
+Relance de `scripts/manual_dataset_index.py` sur l'index complet des 30
+images : les 30 sont sautées (`Skipped (already indexed): 30`), aucune
+n'est réindexée, en 0,14 s au total. Cet essai vérifie qu'une image complète
+est bien reconnue ; il ne teste pas une coupure au milieu d'une image.
+
+## 6. Recherche de bout en bout par l'API (26/11/2026)
+
+Sortie : `essai-8-api.md`.
+
+Requête « un ananas » avec `k = 3` envoyée à `POST /requests/` (API lancée
+avec `python -m backend.main`, vrai index) : `market_0` et `kitchen_0` aux
+rangs 1 et 2, avec les mêmes distances que l'appel direct de
+`search_images`. Rang 3 : `desktop_0` (« plante vert »), un faux positif.
+La première requête a pris environ 2 s (démarrage à froid).
+
+## 7. Température du VLM
+
+Sortie : `essai-9-temperature.md`. Script : `scripts/manual_vlm_test.py`,
+image `desktop_0.jpg`.
+
+| Température | Deux appels successifs |
+|---|---|
+| 0 | sorties identiques (`diff` vide) |
+| 1 | sorties différentes : labels (« laptop » / « ordinateur portable »), objets, boîtes et longueur de la réponse (1800 / 1611 caractères) |
+
+La température 0 est donc gardée par défaut. Une seule image a été testée,
+et l'index de `data/chroma` utilisé par les autres essais a été construit
+avant ce réglage.
+
 ## Limites de ces mesures
 
 - **Petit échantillon** : 10 requêtes, écrites par la même personne qui a
@@ -109,6 +142,9 @@ testée plus largement.
 - **Synonymes** : la recherche dépend des mots choisis par le VLM.
 - **Facteur 10 non vérifié** : le nombre d'éléments demandés à ChromaDB
   (`k × 10`) n'a pas été confronté au nombre réel de doublons d'image.
+- **Évaluation non relancée** : le 9 sur 10 a été mesuré avant le bonus de
+  label (0,1, valeur arbitraire) et avant la température 0. Leur effet sur
+  ce score n'a pas été mesuré.
 
 ## Pistes non testées
 

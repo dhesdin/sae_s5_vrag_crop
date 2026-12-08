@@ -9,19 +9,27 @@ d'une photo de plage passe inaperçu. Ici, chaque image est décrite par un VLM
 reçoit son propre embedding**. Une requête comme « un mètre ruban » peut donc
 retrouver une photo d'établi même si le mètre n'en est pas le sujet.
 
-## Où en est le projet (25/11/2026)
+## Où en est le projet (08/12/2026)
 
-Le moteur fonctionne de bout en bout côté Python :
+L'application fonctionne de bout en bout : interface web, API, moteur de
+recherche et index, lancés ensemble avec Docker Compose.
 
 - les 30 images du dataset ont été indexées sur le serveur Ollama de l'IUT
   (30 réussies, 0 échec, environ 26 minutes au total) ;
+- une indexation interrompue reprend là où elle s'était arrêtée : les images
+  déjà indexées sont sautées ;
 - la recherche a été évaluée sur 10 requêtes : l'image attendue apparaît
   dans les 3 premiers résultats pour 9 requêtes sur 10 ;
-- une requête répond en 0,12 à 0,28 s une fois le modèle chargé.
+- une requête répond en 0,12 à 0,28 s une fois le modèle chargé ;
+- le classement combine la distance vectorielle et une métadonnée : un
+  objet dont le label est un mot de la requête gagne un bonus ;
+- l'interface web (Vue) envoie la requête à l'API (FastAPI), qui appelle le
+  moteur et renvoie les images avec leur rang et leur score.
 
-Ce qui manque encore : le branchement de l'API et de l'interface web sur la
-recherche (le format de réponse reste à valider avec le Bloc C), et la
-reprise d'une indexation interrompue. Le détail des mesures est dans
+Ce qui n'est pas encore fait : l'évaluation sur 10 requêtes n'a pas été
+relancée depuis l'ajout du bonus de label et du réglage de la température du
+VLM, la métrique cosinus n'est pas configurée explicitement dans ChromaDB, et
+la recherche reste sensible aux synonymes. Le détail des mesures est dans
 [Essais et mesures](technique/essais.md).
 
 ## Équipe
@@ -35,7 +43,7 @@ reprise d'une indexation interrompue. Le détail des mesures est dans
 ## Organisation de la documentation
 
 - **Documentation utilisateur** : installer le projet, indexer le dataset,
-  lancer une recherche et lire un résultat.
+  lancer l'application, faire une recherche et lire un résultat.
   Point d'entrée : [Installation & lancement](utilisateur/installation.md).
 - **Documentation technique** : architecture en blocs, schéma de données,
   choix techniques, stockage vectoriel, essais réels et déploiement.

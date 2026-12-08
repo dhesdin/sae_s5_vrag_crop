@@ -13,9 +13,13 @@ Le Bloc A ne voit ChromaDB qu'à travers `BaseVectorIndex`
 class BaseVectorIndex(ABC):
     def add(self, id: str, vector: list[float], metadata: dict) -> None: ...
     def query(self, vector: list[float], k: int = 5) -> list[VectoreSearchResult]: ...
+    def exists(self, id: str) -> bool: ...
 ```
 
-`VectoreSearchResult` contient `id`, `distance` et `metadata`.
+- `add` remplace l'entrée si l'id existe déjà (upsert) ;
+- `exists` dit si un id est déjà stocké, sans charger le vecteur ;
+- `VectoreSearchResult` contient `id`, `distance`, `similarity` et
+  `metadata`.
 
 L'implémentation `ChromaVectorIndex` (`storage/chroma.py`) ouvre un
 `PersistentClient` sur un dossier et crée la collection si elle n'existe
@@ -26,8 +30,9 @@ index = ChromaVectorIndex(path="data/chroma", collection_name="crop_embeddings")
 ```
 
 Elle vérifie les entrées avant chaque appel (id non vide, vecteur non vide de
-nombres, `k` entier positif). Elle est couverte par 39 tests (`tests/test_chroma.py`), dont des tests
-d'intégration avec un vrai ChromaDB qui vérifient la persistance.
+nombres, `k` entier positif). Elle est couverte par 53 tests
+(`tests/test_chroma.py`), dont des tests d'intégration avec un vrai ChromaDB
+qui vérifient la persistance.
 
 ## Où sont les données
 
@@ -36,7 +41,9 @@ d'intégration avec un vrai ChromaDB qui vérifient la persistance.
 
 L'index n'est donc pas versionné : il faut le reconstruire avec
 `scripts/manual_dataset_index.py` (environ 26 minutes, voir
-[Indexer un dossier d'images](../utilisateur/indexation.md)).
+[Indexer un dossier d'images](../utilisateur/indexation.md)). Avec Docker
+Compose, le dossier `data/` de la machine est monté dans le conteneur du
+backend (`/app/data`) : l'API lit le même index.
 
 ## Ce que contient une entrée
 
@@ -68,20 +75,20 @@ vecteurs sont de norme 1, elle classe les résultats exactement comme le
 cosinus : L2² = 2 - 2 × cos. Une distance de 0,46 correspond donc à un
 cosinus d'environ 0,77, et 0 à deux textes identiques.
 
+`ChromaVectorIndex` fait ce calcul pour chaque résultat et le renvoie dans
+`similarity` (`1 - distance / 2`). La formule n'est juste que si la
+métrique reste L2² et les vecteurs de norme 1.
+
 ## Limites connues
 
-- **Pas de `exists(id)`** : on ne peut pas encore demander si une image est
-  déjà indexée, donc le marqueur `nom:main` n'est pas exploité et il n'y a
-  pas de reprise.
-- **Pas de suppression ni d'`upsert`** : réindexer une image demande de
-  repartir d'un index vide. Lors d'une relance sur un id déjà présent,
-  ChromaDB a semblé ignorer le nouvel ajout (distances identiques), ce qui
-  reste à confirmer en relisant le texte stocké.
-- **Métrique cosinus non configurée** : sans conséquence sur le classement
-  tant que les vecteurs sont normalisés, mais ce n'est pas explicite dans le
-  code.
+- **Pas de suppression par image** : réindexer une image remplace les
+  entrées de même id, mais une ancienne entrée d'objet en trop peut rester
+  si la nouvelle description a moins d'objets.
+- **Métrique cosinus non configurée** : la collection est toujours créée
+  sans réglage. Sans conséquence sur le classement tant que les vecteurs
+  sont normalisés, mais ce n'est pas explicite dans le code, et le calcul de
+  `similarity` en dépend.
 
-Ces trois points sont des pistes de travail pour le Bloc B, à confirmer avec
-lui.
+Ces deux points sont des pistes de travail pour le Bloc B.
 
 <!-- TODO (Frédéric) : compléter avec les choix de conception du stockage. -->

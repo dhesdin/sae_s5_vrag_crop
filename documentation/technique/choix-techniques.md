@@ -98,15 +98,36 @@ séparateur `:` évite la confusion avec les noms du dataset, qui contiennent
 déjà `_numéro`.
 
 L'entrée `main` est écrite **en dernier** : si elle est présente, l'image a
-été indexée en entier. Ce marqueur n'est pas encore lu (il faudrait une
-méthode `exists` côté stockage), c'est la base prévue pour la reprise.
+été indexée en entier. `index_dataset` lit ce marqueur avec `index.exists`
+avant chaque image et saute celles qui sont déjà complètes : c'est ce qui
+permet de reprendre une indexation interrompue.
+
+### Reprise : `exists` appelé hors du `try`
+
+Dans `index_dataset`, `exists` est appelé avant le bloc `try` qui saute les
+réponses VLM inutilisables. Une `ValueError` levée par `exists` (id
+invalide) n'est donc pas comptée comme une image en échec : elle arrête
+l'indexation, comme les autres erreurs qui ne viennent pas du VLM.
 
 ### Tout calculer avant d'écrire
 
 `index_image` calcule tous les embeddings d'une image avant le premier
 `add`. Si un embedding échoue, rien n'est écrit pour cette image. Une panne
 pendant l'écriture peut encore laisser des entrées partielles, mais
-l'absence de `main` permet de la repérer.
+l'absence de `main` permet de la repérer : l'image est alors réindexée à la
+relance. Comme `add` remplace les entrées de même id, seules d'anciennes
+entrées d'objets en trop peuvent rester (si la nouvelle description a moins
+d'objets) ; il faudrait une suppression par image côté stockage pour les
+retirer.
+
+### Température 0 pour le VLM
+
+Le VLM reçoit une température de 0 par défaut (`VCROP_VLM_TEMPERATURE`) :
+la même image donne la même description, ce qui rend l'index
+reproductible et convient à une extraction JSON. Sur `desktop_0.jpg`, deux
+appels à température 0 ont donné une sortie identique, et deux appels à
+température 1 des sorties différentes (`docs/essais/essai-9-temperature.md`).
+Une seule image a été testée.
 
 ### Sujet principal vide refusé
 
@@ -126,7 +147,9 @@ serveur les concernera toutes : inutile de continuer.
 La requête est embeddée directement par `embeddinggemma`, le même modèle que
 pour l'indexation. Pas de reformulation ni de re-classement par le VLM :
 une requête coûte environ 0,2 s au lieu de plusieurs dizaines de secondes.
-C'est une extension possible, hors du périmètre actuel.
+C'est une extension possible, hors du périmètre actuel. Le seul
+re-classement est le bonus de label décrit plus bas, qui ne fait appel à
+aucun modèle.
 
 ### Résultats regroupés par image
 
@@ -151,12 +174,36 @@ son élément le mieux classé, sans dépendre de l'ordre renvoyé par ChromaDB.
 Le regroupement lit `metadata["image"]`, présent sur toutes les entrées, au
 lieu de découper l'id.
 
+Limites connues du bonus : pas de synonymes (« moto » ne profite pas du
+label « scooter »), pas de pluriels (« vélos » ne correspond pas au label
+« vélo »), un label de plusieurs mots doit apparaître tel quel, et seuls les
+`k × 10` éléments renvoyés par ChromaDB sont reclassés. La valeur 0,1 est
+arbitraire, elle n'a pas été réglée sur les requêtes d'évaluation, et son
+effet sur le score de l'évaluation n'a pas encore été mesuré.
+
 ### Requête limitée à 100 caractères
 
 Les éléments indexés sont des textes courts. Une requête longue mélange
 plusieurs idées dans un seul vecteur et ressemble moins à chacun d'eux. La
-requête est donc coupée à 100 caractères (`MAX_QUERY_LENGTH`), sans erreur ;
-l'interface est censée limiter la saisie de son côté.
+requête est donc coupée à 100 caractères (`MAX_QUERY_LENGTH`), sans erreur.
+L'interface ne limite pas la saisie : c'est le service qui coupe.
+
+### Un point d'entrée unique pour l'API
+
+`search_image` demande un embedder et un index déjà construits. Pour que
+l'API n'ait pas à importer Ollama et ChromaDB, `search_images(query, k)`
+(`service/search_service.py`) les construit à sa place :
+
+- `_build_dependencies` est exécutée une seule fois (`functools.cache`),
+  les appels suivants réutilisent le client et l'index ;
+- elle vérifie d'abord que `data/chroma/chroma.sqlite3` existe, sinon elle
+  lève `FileNotFoundError`, avant d'ouvrir une connexion à Ollama. Tester le
+  fichier plutôt que le dossier évite qu'un dossier vide passe pour un
+  index ; cela prouve qu'un index existe, pas qu'il est complet ;
+- le client Ollama utilise un timeout de 10 s, suffisant pour un embedding ;
+- `search_images` n'attrape aucune exception : c'est l'API qui connaît ses
+  codes HTTP. `_build_dependencies` est séparée pour que les tests la
+  remplacent par de faux objets.
 
 ## Bloc B - Infra & données
 
@@ -176,6 +223,27 @@ Les adaptateurs et le wrapper sont passés en asynchrone (httpx) en octobre.
 Le Bloc A a suivi : `index_image`, `index_dataset` et `search_image` sont des
 fonctions `async`.
 
+### `add` en upsert, et `exists`
+
+`ChromaVectorIndex.add` appelle `upsert` et non `add` de ChromaDB : d'après
+le commentaire du code, `add` ignore sans erreur un id déjà présent. Une
+relance de l'indexation sur des ids existants avait d'ailleurs donné des
+distances identiques, comme si rien n'avait été remplacé. `exists(id)` interroge la collection sans charger les
+vecteurs (`include=[]`) ; c'est elle qui permet la reprise.
+
+### Score `similarity`
+
+Chaque résultat porte, en plus de la distance, une similarité cosinus
+calculée par `1 - distance / 2`. La formule vient de la métrique par défaut
+de ChromaDB (L2 au carré) et de vecteurs de norme 1 : L2² = 2 - 2 × cos.
+L'interface affiche ce score, plus lisible qu'une distance.
+
+### Température du VLM validée
+
+`OllamaVLM` refuse une température qui n'est pas un nombre (un booléen est
+refusé) ou qui sort de l'intervalle [0, 1], puis l'envoie à Ollama dans
+`options.temperature` à chaque génération.
+
 ### Validation des entrées dans les adaptateurs
 
 Chaque adaptateur vérifie d'abord le type, puis la valeur (chaîne vide,
@@ -184,30 +252,51 @@ repris la même convention en deux temps dans ses propres fonctions.
 
 ### Configuration par variables d'environnement
 
-L'URL du serveur et les noms des modèles sont lus depuis `.env`
-(`VCROP_*`, PR #18), avec des valeurs par défaut pour la CI.
+L'URL du serveur, les noms des modèles (PR #18) et la température du VLM
+(PR #33) sont lus depuis `.env` ou l'environnement (`VCROP_*`), avec des
+valeurs par défaut pour la CI. Une variable déjà définie dans
+l'environnement n'est pas écrasée par `.env`.
 
 <!-- TODO (Frédéric) : compléter ou corriger. -->
 
 ## Bloc C - Interface & livraison
 
-Responsable : LEVITRE Mathys. Choix constatés sur les branches `dev` et
-`feat/ResponsesRouter`, pas encore sur main.
+Responsable : LEVITRE Mathys. Choix constatés dans le code sur main
+(`backend/`, `frontend/`, `docker/`).
 
 ### Interface en conversation
 
 L'interface (Vue 3, Vite, Pinia pour l'état) est pensée comme une
 messagerie : l'utilisateur tape sa recherche et les résultats arrivent comme
-une réponse dans le fil.
+une réponse dans le fil. Elle demande toujours 5 images (`k: 5`) et bloque
+une nouvelle recherche tant que la précédente n'a pas répondu.
+
+### Score affiché tel quel
+
+Pour chaque image, l'interface affiche le score `similarity` brut arrondi à
+deux décimales (par exemple 0,73), sans le convertir en pourcentage : aucun
+seuil fiable de pertinence n'a été mesuré.
 
 ### API FastAPI
 
-L'API est écrite avec FastAPI, organisée en routeurs (`ResponsesRouter`), avec
-un modèle Pydantic `Response` (`id`, `role`, `content`, `img_url`).
+L'API est écrite avec FastAPI, organisée en routeurs (`RequestsRouter`,
+`ResponsesRouter`). La recherche passe par `POST /requests/` avec un modèle
+`Request` (`query`, `k` à 5 par défaut, au moins 1) et renvoie des
+`SearchResult` (`rank`, `image`, `distance`, `similarity`, `matched`). Les
+erreurs du moteur deviennent des codes HTTP (422, 503, 500), que
+l'interface traduit en messages lisibles.
+
+L'API sert aussi les images du dataset sur `/dataset/<image>`, pour les
+vignettes, et autorise les origines du serveur de développement Vite (5173)
+et de l'interface Docker (8080) par CORS.
 
 ### Conteneurisation
 
-Le Dockerfile construit le frontend avec Node puis le sert en statique sur le
-port 8080. `docker-compose.yml` ajoute un service ChromaDB.
+Le Dockerfile du frontend construit l'interface avec Node puis la sert en
+statique sur le port 8080. Celui du backend installe le projet en mode
+éditable dans `/app`, pour que `config.py` retrouve `data/chroma` et
+`dataset/` à partir de l'emplacement des sources. L'index `data/` n'est pas
+copié dans l'image : il est monté depuis la machine hôte. ChromaDB est
+embarqué dans le backend, il n'y a pas de service ChromaDB séparé.
 
-<!-- TODO (Mathys) : compléter ou corriger. -->
+<!-- TODO (Mathys) : relire et compléter. -->
