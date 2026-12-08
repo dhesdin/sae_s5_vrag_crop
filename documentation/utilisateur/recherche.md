@@ -19,10 +19,11 @@ Les étapes, dans `search_image` (`src/v_crop_rag/service/core.py`) :
 3. ChromaDB renvoie les `k × 10` éléments les plus proches (une image
    produit une dizaine d'entrées, plusieurs peuvent ressembler à la
    requête) ;
-4. les éléments sont regroupés par image, en gardant pour chacune son
-   élément le plus proche ;
-5. les images sont triées par distance croissante et on en garde au plus
-   `k`.
+4. les éléments sont classés par distance, avec un bonus de 0,1 quand le
+   label d'un objet est un mot entier de la requête (« vélo » dans « un vélo
+   bleu ») ;
+5. ils sont regroupés par image, en gardant pour chacune son élément le
+   mieux classé, et on garde au plus `k` images.
 
 ## Lancer une recherche
 
