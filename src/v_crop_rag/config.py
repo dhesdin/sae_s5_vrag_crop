@@ -17,6 +17,9 @@ OLLAMA_URL = os.getenv("VCROP_OLLAMA_URL", "http://10.22.28.190:11434")
 VLM_MODEL = os.getenv("VCROP_VLM_MODEL", "qwen3-vl:8b-instruct")
 EMBEDDING_MODEL = os.getenv("VCROP_EMBEDDING_MODEL", "embeddinggemma:latest")
 
+# Generation temperature of the VLM: 0 = determinist (same image -> same description)
+VLM_TEMPERATURE = float(os.getenv("VCROP_VLM_TEMPERATURE", "0"))
+
 
 # ======== PARAMETERS ======== #
 ELEMENTS_PER_IMAGE = 10

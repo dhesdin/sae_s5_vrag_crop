@@ -20,7 +20,9 @@ async def test_generate_returns_vlm_response():
     result = await vlm.generate(prompt="Décris cette image", image=image)
 
     assert result == "Description de l'image"
-    client.generate_with_image.assert_awaited_once_with(model="qwen3-vl:instruct", prompt="Décris cette image", image=image)
+    client.generate_with_image.assert_awaited_once_with(
+        model="qwen3-vl:instruct", prompt="Décris cette image", image=image, options={"temperature": 0.0}
+    )
 
 
 def test_model_must_be_string():
@@ -62,3 +64,40 @@ async def test_image_must_be_supported():
 
     with pytest.raises(TypeError):
         await vlm.generate(prompt="Décris cette image", image=123)
+
+
+@pytest.mark.asyncio
+async def test_generate_sends_chosen_temperature():
+    client = create_autospec(OllamaWrapper, instance=True)
+    client.generate_with_image.return_value = OllamaGenerateResult(response="ok")
+    vlm = OllamaVLM(client=client, model="qwen3-vl:instruct", temperature=0.3)
+    image = Path("image.jpg")
+
+    await vlm.generate(prompt="Décris cette image", image=image)
+
+    client.generate_with_image.assert_awaited_once_with(
+        model="qwen3-vl:instruct", prompt="Décris cette image", image=image, options={"temperature": 0.3}
+    )
+
+
+def test_temperature_is_readable():
+    client = create_autospec(OllamaWrapper, instance=True)
+    vlm = OllamaVLM(client=client, model="qwen3-vl:instruct", temperature=0.3)
+
+    assert vlm.temperature == 0.3
+
+
+@pytest.mark.parametrize("temperature", ["0.5", None, True])
+def test_temperature_must_be_a_number(temperature):
+    client = create_autospec(OllamaWrapper, instance=True)
+
+    with pytest.raises(TypeError):
+        OllamaVLM(client=client, model="qwen3-vl:instruct", temperature=temperature)
+
+
+@pytest.mark.parametrize("temperature", [-0.1, 1.1, float("nan")])
+def test_temperature_must_be_between_0_and_1(temperature):
+    client = create_autospec(OllamaWrapper, instance=True)
+
+    with pytest.raises(ValueError):
+        OllamaVLM(client=client, model="qwen3-vl:instruct", temperature=temperature)
