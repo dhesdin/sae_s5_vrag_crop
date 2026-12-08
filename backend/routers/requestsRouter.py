@@ -7,14 +7,12 @@ from v_crop_rag.service.search_service import search_images
 
 
 class RequestsRouter(APIRouter):
-
     def __init__(self) -> None:
         super().__init__(prefix="/requests", tags=["requests"])
         self._register_endpoints()
 
     def _register_endpoints(self) -> None:
-        """ Fonction permettant d'enregistrer toutes les routes au sein du router.
-        """
+        """Fonction permettant d'enregistrer toutes les routes au sein du router."""
         self.get("/", response_model=dict)(self.root)
         self.post("/", response_model=list[SearchResult])(self.send_request)
 
