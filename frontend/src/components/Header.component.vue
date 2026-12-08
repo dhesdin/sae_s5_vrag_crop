@@ -1,10 +1,14 @@
-<template>
+<script setup lang="ts">
+import IndexingButton from '@/components/IndexingButton.component.vue'
+</script>
 
+<template>
   <header>
     <div class="wrap">
       <img id="logo" src="@/assets/icon.svg" alt="Logo Aspect" />
       <span class="brand">Aspect<span class="brand-mark"></span></span>
     </div>
+    <IndexingButton />
   </header>
 
 </template>
