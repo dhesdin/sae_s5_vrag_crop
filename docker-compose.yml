@@ -8,9 +8,14 @@ services:
     volumes:
       # Chroma index (data/chroma), built on the IUT network, read and written by the backend
       - ./data:/app/data
+      # Dataset images, read-only: images added on the host are seen without rebuilding (indexing button)
+      - ./dataset:/app/dataset:ro
     environment:
       # Passed only if set on the host, otherwise the default from v_crop_rag.config is used
       - VCROP_OLLAMA_URL
+      - VCROP_VLM_MODEL
+      - VCROP_EMBEDDING_MODEL
+      - VCROP_VLM_TEMPERATURE
 
   frontend:
     build:

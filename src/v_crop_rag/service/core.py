@@ -1,5 +1,6 @@
 import re
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from v_crop_rag.config import ELEMENTS_PER_IMAGE, MAX_QUERY_LENGTH
@@ -103,7 +104,13 @@ async def index_image(image_path: Path, vlm: BaseVLM, embedding: BaseEmbedding, 
     return len(entries)
 
 
-async def index_dataset(image_paths: list[Path], vlm: BaseVLM, embedding: BaseEmbedding, index: BaseVectorIndex) -> dict:
+async def index_dataset(
+    image_paths: list[Path],
+    vlm: BaseVLM,
+    embedding: BaseEmbedding,
+    index: BaseVectorIndex,
+    on_progress: Callable[[dict], None] | None = None,
+) -> dict:
     """Index every image not already indexed, skip the ones the VLM answers badly, stop on any other error.
     Args:
     image_paths: list[Path]
@@ -114,6 +121,9 @@ async def index_dataset(image_paths: list[Path], vlm: BaseVLM, embedding: BaseEm
         The embedding model used to generate vector representations of text.
     index: BaseVectorIndex
         The vector index where the embeddings will be stored.
+    on_progress: Callable[[dict], None] | None
+        Optional function called after each image (indexed, skipped or failed) with the
+        partial result, same keys as the returned dict. Not called for an image interrupted by an error.
 
     Raises:
         VLMResponseParsingError: If the VLM response cannot be parsed correctly.
@@ -127,11 +137,14 @@ async def index_dataset(image_paths: list[Path], vlm: BaseVLM, embedding: BaseEm
     indexed = []  # names of the indexed images
     skipped = []  # names of the images already fully indexed
     failed = []  # (name, reason) of the skipped imagesges
+    result = {"indexed": indexed, "skipped": skipped, "failed": failed}
 
     for image_path in image_paths:
         if index.exists(_main_entry_id(image_path)):
             skipped.append(image_path.name)
             print(image_path.name, "already indexed")
+            if on_progress is not None:
+                on_progress(result)
             continue
         start = time.perf_counter()
         try:
@@ -143,7 +156,9 @@ async def index_dataset(image_paths: list[Path], vlm: BaseVLM, embedding: BaseEm
             e_truncate = str(e)[:200]
             failed.append((image_path.name, e_truncate))  # 200 for truncating long error messages
             print(image_path.name, "FAILED", e_truncate)
-    return {"indexed": indexed, "skipped": skipped, "failed": failed}
+        if on_progress is not None:
+            on_progress(result)
+    return result
 
 
 # REQUEST BY USER

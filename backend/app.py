@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from backend.routers.indexingRouter import IndexingRouter
 from backend.routers.requestsRouter import RequestsRouter
 from backend.routers.responsesRouter import ResponsesRouter
 from v_crop_rag.config import ROOT_DIR
@@ -22,6 +23,7 @@ class App(FastAPI):
     def _register_routers(self) -> None:
         self.include_router(ResponsesRouter())
         self.include_router(RequestsRouter())
+        self.include_router(IndexingRouter())
 
     def _register_endpoints(self) -> None:
         self.get("/", response_model=dict)(self.root)
