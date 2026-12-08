@@ -10,6 +10,9 @@ Le projet fonctionne en deux temps :
   transformé en vecteur par le même modèle d'embedding et comparé à l'index.
   Le VLM n'intervient pas à ce moment-là.
 
+L'utilisateur passe par l'interface web, qui appelle l'API, qui appelle le
+moteur.
+
 ```mermaid
 flowchart LR
     subgraph IDX["Indexation (1 fois par image, ~50 s)"]
@@ -20,7 +23,7 @@ flowchart LR
     E1 --> DB[(ChromaDB<br/>data/chroma)]
     subgraph RCH["Recherche (chaque requête, ~0,2 s)"]
         Q[requête texte] --> E2[embeddinggemma]
-        E2 --> S[search_image<br/>regroupement par image]
+        E2 --> S[search_image<br/>bonus de label<br/>regroupement par image]
     end
     DB --> S
     S --> R[liste d'images classées]
@@ -35,12 +38,13 @@ Chaque membre possède un périmètre de code. La répartition complète est dan
 |---|---|---|
 | A - Perception & Retrieval | DHESDIN Valentin | `service/`, schéma, prompt, parsing, indexation, recherche, `dataset/`, CI |
 | B - Infra & données | GOBFERT Frédéric | `ollama_client/`, `storage/` |
-| C - Interface & livraison | LEVITRE Mathys | `frontend/`, `docker/`, `docker-compose.yml`, API |
+| C - Interface & livraison | LEVITRE Mathys | `frontend/`, `backend/` (API), `docker/`, `docker-compose.yml` |
 
 La règle entre blocs :
 
-- le **Bloc C** n'appelle que les fonctions de service du Bloc A
-  (`search_image` pour la recherche) ;
+- le **Bloc C** n'appelle qu'une fonction de service du Bloc A,
+  `search_images(query, k)` (`service/search_service.py`), sans importer
+  Ollama ni ChromaDB ;
 - le **Bloc A** n'utilise le Bloc B qu'à travers ses interfaces abstraites
   (`BaseVLM`, `BaseEmbedding`, `BaseVectorIndex`), jamais Ollama ou ChromaDB
   en direct.
@@ -50,8 +54,9 @@ modèles et un faux index, sans réseau.
 
 ```mermaid
 flowchart TB
-    C["Bloc C<br/>frontend Vue + API FastAPI"] -->|search_image| A
-    A["Bloc A<br/>service/core.py"] -->|BaseVLM / BaseEmbedding| B1["Bloc B<br/>ollama_client/"]
+    F["Bloc C<br/>frontend Vue"] -->|POST /requests/| C["Bloc C<br/>API FastAPI"]
+    C -->|search_images| A["Bloc A<br/>service/"]
+    A -->|BaseVLM / BaseEmbedding| B1["Bloc B<br/>ollama_client/"]
     A -->|BaseVectorIndex| B2["Bloc B<br/>storage/"]
     B1 --> O[(Serveur Ollama IUT)]
     B2 --> DB[(ChromaDB)]
@@ -72,12 +77,13 @@ partir d'un texte.
 | Listing du dataset | `service/dataset_loader.py` | Fait, testé |
 | Conversion en texte et métadonnées (`object_to_text`, `bbox_to_metadata`, `image_to_metadata`) | `service/utils.py` | Fait, testé |
 | Indexation d'une image (`index_image`) | `service/core.py` | Fait, 12 tests, essai réel le 10/11 |
-| Indexation d'un dossier (`index_dataset`) | `service/core.py` | Fait, 3 tests, 30 images indexées sur le serveur IUT |
-| Recherche (`search_image`) | `service/core.py` | Fait, 9 tests, évaluée sur 10 requêtes |
-| Reprise d'une indexation interrompue | - | Pas fait |
+| Indexation d'un dossier (`index_dataset`), avec reprise | `service/core.py` | Fait, 4 tests, 30 images indexées sur le serveur IUT, reprise vérifiée (essai 7) |
+| Recherche (`search_image`), avec bonus de label | `service/core.py` | Fait, 11 tests, évaluée sur 10 requêtes (avant le bonus) |
+| Point d'entrée de la recherche pour l'API (`search_images`) | `service/search_service.py` | Fait, 5 tests |
 
-Les trois fonctions de `core.py` sont asynchrones, comme les adaptateurs du
-Bloc B, mais les appels sont faits l'un après l'autre (pas de parallélisme).
+Les trois fonctions de `core.py` et `search_images` sont asynchrones, comme
+les adaptateurs du Bloc B, mais les appels sont faits l'un après l'autre
+(pas de parallélisme).
 
 Les choix de conception sont expliqués dans
 [Choix techniques](choix-techniques.md), les mesures dans
@@ -95,20 +101,24 @@ interfaces que le Bloc A consomme.
 - `base.py` : interfaces `BaseVLM.generate(prompt, image) -> str` et
   `BaseEmbedding.embed(text) -> list[float]`, toutes deux asynchrones ;
 - `vlm.py`, `embedding.py` : adaptateurs `OllamaVLM` et `OllamaEmbedding`,
-  qui valident leurs entrées puis délèguent au wrapper ;
+  qui valident leurs entrées puis délèguent au wrapper. `OllamaVLM` envoie
+  aussi une température (entre 0 et 1, 0 par défaut) ;
 - `ollama_wrapper_iut.py` : client HTTP asynchrone (httpx) fourni par l'IUT,
-  qui parle à l'API d'Ollama (`/api/generate`, embeddings, liste des
-  modèles). Timeout par défaut : 60 s.
+  qui parle à l'API d'Ollama (`/api/generate`, `/api/embed`, `/api/tags`,
+  `/api/version`). Timeout par défaut : 60 s.
 
 **Stockage** (`src/v_crop_rag/storage/`) :
 
 - `base.py` : interface `BaseVectorIndex` avec `add(id, vector, metadata)`
-  et `query(vector, k) -> list[VectoreSearchResult]` ;
+  (remplace une entrée de même id), `query(vector, k) -> list[VectoreSearchResult]`
+  et `exists(id) -> bool` ;
 - `chroma.py` : `ChromaVectorIndex`, implémentation persistante sur disque
   avec ChromaDB.
 
 Le passage en asynchrone des adaptateurs et du wrapper a été fusionné sur
-main le 11/10/2026 (PR #16). Le détail du stockage est sur la page
+main le 11/10/2026 (PR #16), `exists` et l'upsert le 26/11/2026 (PR #23), le
+score `similarity` le 26/11/2026 (PR #27) et la température du VLM le
+08/12/2026 (PR #33). Le détail du stockage est sur la page
 [Stockage vectoriel](stockage.md).
 
 <!-- TODO (Frédéric) : compléter si besoin (choix de conception des
@@ -119,18 +129,18 @@ main le 11/10/2026 (PR #16). Le détail du stockage est sur la page
 Responsable : LEVITRE Mathys.
 
 Le Bloc C porte l'interface web, l'API qui la relie au moteur, et la
-conteneurisation. Ce travail est **sur des branches**, pas encore sur main :
+conteneurisation. Tout est sur main depuis le 08/12/2026 (PR #30 et #31).
 
-| Élément | Où | Contenu constaté |
+| Élément | Où | Contenu |
 |---|---|---|
-| Interface web | branche `dev` (PR #15 du 08/10/2026) | Vue 3 + Vite + Pinia : page d'accueil, zone de saisie, fil de conversation avec bulles de messages, alertes, centre d'aide |
-| Docker | branche `dev` (PR #14) | `docker/Dockerfile` qui construit le frontend et le sert sur le port 8080, `docker-compose.yml` avec le frontend et un service ChromaDB |
-| API | branches `feat/MainRouter`, `feat/ResponsesRouter`, `backend` | FastAPI : routes `/`, `/health` et `/responses`, qui renvoient pour l'instant des réponses fixes |
+| API | `backend/` | FastAPI. `POST /requests/` reçoit `{query, k}` et renvoie une liste de `{rank, image, distance, similarity, matched}`. `GET /` et `GET /health` répondent un message fixe. `/dataset/<image>` sert les images du dataset. `/responses` est une route de démonstration qui renvoie des réponses fixes |
+| Interface web | `frontend/` | Vue 3 + Vite + Pinia : page d'accueil, zone de saisie, fil de conversation où chaque réponse affiche les images trouvées (rang, vignette, score, texte trouvé), alertes, centre d'aide |
+| Docker | `docker/`, `docker-compose.yml` | Deux services : `backend` (Python 3.12, port 8000) et `frontend` (build Vite servi par `http-server`, port 8080) |
 
-Sur main, `docker/Dockerfile` et `docker-compose.yml` existent mais sont
-vides. L'API n'appelle pas encore `search_image` : c'est la prochaine étape
-d'intégration, une fois le format de réponse validé ensemble (voir
-[Comprendre un résultat](../utilisateur/resultats.md#resultat-dune-recherche)).
+L'API traduit les erreurs du moteur en codes HTTP : `ValueError` en 422,
+`OllamaConnectionError` en 503, `FileNotFoundError` (pas d'index) en 500.
+Le détail du lancement est sur la page
+[Déploiement applicatif](deploiement.md).
 
-<!-- TODO (Mathys) : compléter avec l'architecture de l'interface et de
-     l'API une fois fusionnées sur main. -->
+<!-- TODO (Mathys) : relire et compléter (organisation des composants Vue,
+     raisons des choix). -->

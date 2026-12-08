@@ -6,9 +6,10 @@ chaque image à l'**indexation** (une description structurée).
 
 ## Résultat d'une recherche
 
-`search_image` renvoie une liste d'images, la plus proche en premier, avec
+`search_image` renvoie une liste d'images, la mieux classée en premier, avec
 au plus `k` lignes. Exemple réel pour « un vélo bleu » avec `k = 3`
-(`docs/essais/essai-4-evaluation.md`) :
+(`docs/essais/essai-4-evaluation.md`). Cet essai date d'avant le champ
+`similarity` et le bonus de label : l'ordre actuel peut différer.
 
 ```python
 [
@@ -21,12 +22,23 @@ au plus `k` lignes. Exemple réel pour « un vélo bleu » avec `k = 3`
 - **`image`** : le nom du fichier dans `dataset/`. Pour afficher l'image,
   on reconstruit le chemin à partir du dossier du dataset (pas de
   vignette stockée).
-- **`distance`** : la distance entre la requête et l'élément le plus proche
-  de cette image. **Plus elle est petite, plus c'est proche.** 0 veut dire
-  texte identique.
-- **`matched`** : le texte de cet élément le plus proche. C'est ce qui
-  explique pourquoi l'image est remontée : ici, la 2e image n'a pas de vélo,
-  elle remonte à cause de « moules bleu ».
+- **`distance`** : la distance entre la requête et l'élément le mieux classé
+  de cette image, telle que calculée par ChromaDB (sans le bonus de label).
+  **Plus elle est petite, plus c'est proche.** 0 veut dire texte identique.
+- **`similarity`** : la similarité cosinus du même élément, de -1 à 1.
+  **Plus elle est grande, plus c'est proche.** Elle est calculée à partir
+  de la distance : `similarity = 1 - distance / 2` (une distance de 0,459
+  donne 0,77). C'est le « Score » affiché par l'interface.
+- **`matched`** : le texte de cet élément. C'est ce qui explique pourquoi
+  l'image est remontée : ici, la 2e image n'a pas de vélo, elle remonte à
+  cause de « moules bleu ».
+
+### Ordre des images
+
+Les éléments sont classés par distance, mais un objet dont le `label` est
+un mot entier de la requête voit sa distance diminuée de 0,1 pour le
+classement (`LABEL_BONUS` dans `service/core.py`). Une image peut donc passer
+devant une autre dont la `distance` affichée est un peu plus petite.
 
 !!! note "Lire les distances"
     Sur les essais, une bonne réponse se situe souvent entre 0,36 et 0,7, et
@@ -35,8 +47,24 @@ au plus `k` lignes. Exemple réel pour « un vélo bleu » avec `k = 3`
     de telle valeur, c'est pertinent ». Le classement compte plus que la
     valeur brute.
 
-Ce format n'est pas encore figé avec l'API et l'interface : il peut encore
-bouger quand le Bloc C branchera la recherche.
+### Ce que renvoie l'API et ce qu'affiche l'interface
+
+L'API (`POST /requests/`) renvoie les mêmes champs, plus `rank` (1 = la
+meilleure image). Exemple réel pour « un ananas » avec `k = 3`
+(`docs/essais/essai-8-api.md`, essai fait avant l'ajout de `similarity`
+dans la réponse de l'API, distances arrondies) :
+
+```json
+[
+  {"rank": 1, "image": "market_0.jpg", "distance": 0.531, "matched": "ananas jaune dans un bac"},
+  {"rank": 2, "image": "kitchen_0.jpg", "distance": 0.539, "matched": "ananas vert et jaune entier, intact"},
+  {"rank": 3, "image": "desktop_0.jpg", "distance": 0.859, "matched": "plante vert"}
+]
+```
+
+Pour chaque image, l'interface affiche le rang (`#1`), la vignette (servie
+par l'API sur `/dataset/<image>`), le score `similarity` arrondi à deux
+décimales et le texte `matched`. La `distance` n'est pas affichée.
 
 ## Description d'une image par le VLM
 

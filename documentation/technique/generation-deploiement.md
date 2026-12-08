@@ -9,7 +9,9 @@ et la publication de cette documentation. Les deux workflows sont dans
 Lancée à chaque push sur `main` et à chaque pull request vers `main`.
 
 1. installation de Python 3.12 et du projet (`pip install -e .[dev]`) ;
-2. `ruff check .` puis `ruff format --check .` ;
+2. `ruff check .` puis `ruff format --check .`, sur `src/`, `tests/` et
+   `backend/` (`[tool.ruff]` dans `pyproject.toml`, `scripts/` n'est pas
+   vérifié) ;
 3. `pytest tests/ -q`.
 
 Une PR dont la CI est rouge n'est pas fusionnée. Les mêmes vérifications se
@@ -21,8 +23,9 @@ make lint
 make test
 ```
 
-Les tests n'appellent jamais le vrai serveur Ollama : les adaptateurs sont
-testés avec des mocks et le service avec de faux modèles. Les essais réels
+Les tests (176) n'appellent jamais le vrai serveur Ollama : les adaptateurs
+sont testés avec des mocks, le service avec de faux modèles, et l'API avec
+le `TestClient` de FastAPI et une recherche remplacée. Les essais réels
 passent par les scripts de `scripts/`, à lancer à la main sur le réseau de
 l'IUT, et leurs sorties sont versionnées dans `docs/essais/`.
 
@@ -34,9 +37,10 @@ plus (`pyproject.toml`).
 Le site est construit avec **MkDocs Material**.
 
 - Sources : `documentation/` (configuration dans `mkdocs.yml`).
-- Déploiement : à chaque push sur `main` qui touche `documentation/` ou
-  `mkdocs.yml`, le workflow lance `mkdocs gh-deploy`, qui construit le site
-  et le pousse sur la branche `gh-pages`.
+- Déploiement : à chaque push sur `main` qui touche `documentation/`,
+  `mkdocs.yml` ou le workflow lui-même, le workflow lance
+  `mkdocs gh-deploy`, qui construit le site et le pousse sur la branche
+  `gh-pages`.
 - Adresse : <https://dhesdin.github.io/sae_s5_vrag_crop/>
 
 Prévisualiser en local avant de pousser :
