@@ -21,7 +21,7 @@ const { isSearch, searchQuery } = storeToRefs(globalVarStore)
           placeholder="Décrivez votre recherche..."
         />
         <button class="search-button" type="submit" aria-label="Lancer la recherche">
-          <span>Rechercher</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+          <span>Rechercher</span>
         </button>
       </div>
     </form>
@@ -88,11 +88,6 @@ const { isSearch, searchQuery } = storeToRefs(globalVarStore)
   line-height: 1;
   white-space: nowrap;
   transition: background .2s ease, transform .2s ease;
-}
-
-.search-button i {
-  color: var(--color-accent);
-  font-size: 1.1rem;
 }
 
 .search-button:hover {
