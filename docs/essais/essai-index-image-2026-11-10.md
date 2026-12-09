@@ -4,7 +4,7 @@ Vector dimension: 768
 Vector norm: 0.9999998787900486
 VLM time: 24.36976288799997 seconds
 {
-  "main_subject": "un vendeur de fruits en train de manipuler un téléphone portable",
+  "main_subject": "un vendeur de fruits en train de manipuler un téléphone portam",
   "background": "marché aux fruits et légumes intérieur, avec des fruits et légumes exposés, des lampes suspendues et des vêtements suspendus en arrière-plan",
   "detected_objects": [
     {

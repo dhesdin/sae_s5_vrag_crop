@@ -254,7 +254,51 @@ La recherche exige le réseau de l'IUT (serveur Ollama) et un index
 `data/chroma` existant (voir Utilisation). Sans index, l'API répond 500,
 sans Ollama elle répond 503.
 
-Backend (API sur http://localhost:8000), depuis la racine du dépôt :
+### Avec Docker Compose (recommandé)
+
+Prérequis : Docker avec le plugin Compose v2 (commande `docker compose`).
+
+Depuis la racine du dépôt, construire les images et lancer les deux
+services en arrière-plan :
+
+```bash
+docker compose up --build -d
+```
+
+| Service | Adresse |
+|---|---|
+| Interface web (`frontend`) | http://localhost:8080 |
+| API (`backend`) | http://localhost:8000 |
+
+Commandes utiles :
+
+```bash
+docker compose ps
+```
+
+```bash
+docker compose logs -f backend
+```
+
+```bash
+docker compose down
+```
+
+- `ps` affiche l'état des conteneurs, `logs -f` suit les journaux d'un
+  service (`Ctrl+C` pour quitter), `down` arrête et supprime les conteneurs.
+- Le code est copié dans l'image au build : après une modification du code,
+  relancer `docker compose up --build -d`.
+- `data/` est monté en volume (l'index `data/chroma` est conservé entre deux
+  lancements) et `dataset/` en lecture seule (une image ajoutée sur la
+  machine est visible sans rebuild).
+- Les variables `VCROP_*` sont lues depuis le fichier `.env` à la racine (ou
+  l'environnement du shell). Absentes, les valeurs par défaut de
+  `config.py` s'appliquent (voir Configuration).
+
+### Sans Docker
+
+Backend (API sur http://localhost:8000), depuis la racine du dépôt, venv
+activé :
 
 ```bash
 python -m backend.main
@@ -264,13 +308,6 @@ Front (http://localhost:5173) :
 
 ```bash
 cd frontend && npm install && npm run dev
-```
-
-Ou les deux avec Docker (front sur http://localhost:8080, `data/` monté en
-volume) :
-
-```bash
-docker compose up --build
 ```
 
 ## Commandes du Makefile
