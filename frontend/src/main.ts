@@ -1,3 +1,4 @@
+import 'bootstrap-icons/font/bootstrap-icons.min.css'
 import './assets/main.css'
 
 import { createApp } from 'vue'

@@ -2,11 +2,28 @@
 
 <template>
 
-<a href="https://github.com/dhesdin/sae_s5_vrag_crop" target="_blank">
-  <div class="circle">
+<nav class="help-links" aria-label="Liens du projet">
+  <a
+    class="circle"
+    href="https://github.com/dhesdin/sae_s5_vrag_crop"
+    target="_blank"
+    rel="noopener"
+    aria-label="Dépôt GitHub"
+    title="Dépôt GitHub"
+  >
+    <i class="bi bi-github" aria-hidden="true"></i>
+  </a>
+  <a
+    class="circle"
+    href="https://dhesdin.github.io/sae_s5_vrag_crop/"
+    target="_blank"
+    rel="noopener"
+    aria-label="Documentation"
+    title="Documentation"
+  >
     <p>?</p>
-  </div>
-</a>
+  </a>
+</nav>
 
 </template>
 
@@ -14,10 +31,16 @@
 
 <style lang="css">
 
-.circle {
+.help-links {
   position: absolute;
   right: 1.5rem;
   bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.circle {
   width: 50px;
   height: 50px;
   border-radius: 50%;
@@ -26,7 +49,13 @@
   justify-content: center;
   border: 1px solid var(--color-ink);
   color: var(--color-ink);
+  font-size: 1.25rem;
+  text-decoration: none;
   transition: all .5s;
+}
+
+.circle p {
+  font-size: 1rem;
 }
 
 .circle:hover {
