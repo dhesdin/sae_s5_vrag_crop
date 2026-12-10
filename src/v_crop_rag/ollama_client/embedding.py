@@ -6,6 +6,7 @@ def _normalize_text(text: str) -> str:
     """Collapse every run of whitespace into a single space and trim both ends."""
     return " ".join(text.split())
 
+
 class OllamaEmbedding(BaseEmbedding):
     """Implement a Embedging using Ollama"""
 
