@@ -1,0 +1,2117 @@
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://dhesdin.github.io/sae_s5_vrag_crop/technique/choix-techniques/">
+      
+      
+        <link rel="prev" href="../schema-donnees/">
+      
+      
+        <link rel="next" href="../stockage/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Choix techniques - V-CROP RAG - Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#choix-techniques" class="md-skip">
+          Aller au contenu
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../.." title="V-CROP RAG - Documentation" class="md-header__button md-logo" aria-label="V-CROP RAG - Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            V-CROP RAG - Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Choix techniques
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="cyan"  aria-label="Mode sombre"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Mode sombre" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="cyan"  aria-label="Mode clair"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Mode clair" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Rechercher" placeholder="Rechercher" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Recherche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Effacer" aria-label="Effacer" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initialisation de la recherche
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../utilisateur/" class="md-tabs__link">
+          
+  
+  
+  Manuel utilisateur
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../architecture/" class="md-tabs__link">
+          
+  
+  
+  Documentation Technique
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="V-CROP RAG - Documentation" class="md-nav__button md-logo" aria-label="V-CROP RAG - Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    V-CROP RAG - Documentation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accueil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Manuel utilisateur
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Manuel utilisateur
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Présentation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. Installer l'application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Découvrir l'écran
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/indexation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Préparer les images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/recherche/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Rechercher une image
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/resultats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Lire les résultats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/arreter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. Arrêter et relancer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Que faire si…
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/glossaire/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossaire
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Technique
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Documentation Technique
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../schema-donnees/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schéma de données
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Choix techniques
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Choix techniques
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#bloc-a-perception-retrieval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bloc A - Perception &amp; Retrieval
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bloc A - Perception &amp; Retrieval">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#schema-composition-plutot-quheritage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schéma : composition plutôt qu'héritage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#liste-par-defaut-via-default_factory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Liste par défaut via default_factory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contraintes-de-boundingbox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contraintes de BoundingBox
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#exemple-json-du-prompt-ecrit-a-la-main" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exemple JSON du prompt écrit à la main
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pas-de-yield-dans-le-loader-de-dataset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pas de yield dans le loader de dataset
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parsing-defensif-de-la-reponse-du-vlm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parsing défensif de la réponse du VLM
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#un-embedding-par-element-pas-par-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Un embedding par élément, pas par image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#texte-dun-objet-label-couleur-etat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Texte d'un objet : label, couleur, état
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bounding-box-aplatie" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bounding box aplatie
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#identifiants-et-marqueur-de-fin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identifiants et marqueur de fin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reprise-exists-appele-hors-du-try" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reprise : exists appelé hors du try
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tout-calculer-avant-decrire" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tout calculer avant d'écrire
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#temperature-0-pour-le-vlm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Température 0 pour le VLM
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sujet-principal-vide-refuse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sujet principal vide refusé
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#quelles-erreurs-sauter-pendant-lindexation-dun-dossier" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quelles erreurs sauter pendant l'indexation d'un dossier
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pas-de-vlm-a-la-recherche" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pas de VLM à la recherche
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#resultats-regroupes-par-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Résultats regroupés par image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#requete-limitee-a-100-caracteres" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requête limitée à 100 caractères
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#un-point-dentree-unique-pour-lapi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Un point d'entrée unique pour l'API
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bloc-b-infra-donnees" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bloc B - Infra &amp; données
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bloc B - Infra &amp; données">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interfaces-abstraites-devant-ollama-et-chromadb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interfaces abstraites devant Ollama et ChromaDB
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adaptateurs-asynchrones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adaptateurs asynchrones
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#add-en-upsert-et-exists" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        add en upsert, et exists
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#score-similarity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Score similarity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#temperature-du-vlm-validee" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Température du VLM validée
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#validation-des-entrees-dans-les-adaptateurs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validation des entrées dans les adaptateurs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configuration-par-variables-denvironnement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration par variables d'environnement
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bloc-c-interface-livraison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bloc C - Interface &amp; livraison
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bloc C - Interface &amp; livraison">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interface-en-conversation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interface en conversation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#score-affiche-tel-quel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Score affiché tel quel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-fastapi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API FastAPI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conteneurisation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conteneurisation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stockage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stockage vectoriel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../essais/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Essais et mesures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../generation-deploiement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Génération et déploiement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploiement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Déploiement applicatif (Docker)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../utilisation-developpeur/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Utilisation pour les développeurs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#bloc-a-perception-retrieval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bloc A - Perception &amp; Retrieval
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bloc A - Perception &amp; Retrieval">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#schema-composition-plutot-quheritage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schéma : composition plutôt qu'héritage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#liste-par-defaut-via-default_factory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Liste par défaut via default_factory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contraintes-de-boundingbox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contraintes de BoundingBox
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#exemple-json-du-prompt-ecrit-a-la-main" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exemple JSON du prompt écrit à la main
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pas-de-yield-dans-le-loader-de-dataset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pas de yield dans le loader de dataset
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parsing-defensif-de-la-reponse-du-vlm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parsing défensif de la réponse du VLM
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#un-embedding-par-element-pas-par-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Un embedding par élément, pas par image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#texte-dun-objet-label-couleur-etat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Texte d'un objet : label, couleur, état
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bounding-box-aplatie" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bounding box aplatie
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#identifiants-et-marqueur-de-fin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identifiants et marqueur de fin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reprise-exists-appele-hors-du-try" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reprise : exists appelé hors du try
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tout-calculer-avant-decrire" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tout calculer avant d'écrire
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#temperature-0-pour-le-vlm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Température 0 pour le VLM
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sujet-principal-vide-refuse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sujet principal vide refusé
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#quelles-erreurs-sauter-pendant-lindexation-dun-dossier" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quelles erreurs sauter pendant l'indexation d'un dossier
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pas-de-vlm-a-la-recherche" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pas de VLM à la recherche
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#resultats-regroupes-par-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Résultats regroupés par image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#requete-limitee-a-100-caracteres" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requête limitée à 100 caractères
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#un-point-dentree-unique-pour-lapi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Un point d'entrée unique pour l'API
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bloc-b-infra-donnees" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bloc B - Infra &amp; données
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bloc B - Infra &amp; données">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interfaces-abstraites-devant-ollama-et-chromadb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interfaces abstraites devant Ollama et ChromaDB
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adaptateurs-asynchrones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adaptateurs asynchrones
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#add-en-upsert-et-exists" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        add en upsert, et exists
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#score-similarity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Score similarity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#temperature-du-vlm-validee" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Température du VLM validée
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#validation-des-entrees-dans-les-adaptateurs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validation des entrées dans les adaptateurs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configuration-par-variables-denvironnement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration par variables d'environnement
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bloc-c-interface-livraison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bloc C - Interface &amp; livraison
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bloc C - Interface &amp; livraison">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interface-en-conversation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interface en conversation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#score-affiche-tel-quel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Score affiché tel quel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-fastapi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API FastAPI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conteneurisation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conteneurisation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="choix-techniques">Choix techniques<a class="headerlink" href="#choix-techniques" title="Permanent link">&para;</a></h1>
+<p>Cette page regroupe les décisions techniques argumentées par bloc, extraites
+du journal de bord de chacun.</p>
+<h2 id="bloc-a-perception-retrieval">Bloc A - Perception &amp; Retrieval<a class="headerlink" href="#bloc-a-perception-retrieval" title="Permanent link">&para;</a></h2>
+<p>Responsable : DHESDIN Valentin.</p>
+<h3 id="schema-composition-plutot-quheritage">Schéma : composition plutôt qu'héritage<a class="headerlink" href="#schema-composition-plutot-quheritage" title="Permanent link">&para;</a></h3>
+<p><code>ImageDescription</code>, <code>DetectedObject</code> et <code>BoundingBox</code> sont reliés par
+<strong>composition</strong>, pas par héritage : aucune des trois classes n'est une
+spécialisation d'une autre. Un <code>DetectedObject</code> n'<em>est pas</em> une
+<code>BoundingBox</code>, il en <em>possède</em> optionnellement une. La relation naturelle
+entre ces objets est « contient », pas « est un type de ». Un héritage aurait
+pu fonctionner techniquement en Python, mais n'aurait pas reflété
+correctement le domaine.</p>
+<h3 id="liste-par-defaut-via-default_factory">Liste par défaut via <code>default_factory</code><a class="headerlink" href="#liste-par-defaut-via-default_factory" title="Permanent link">&para;</a></h3>
+<p><code>ImageDescription.detected_objects</code> utilise
+<code>Field(default_factory=list)</code> plutôt que <code>= []</code>. En Python, une valeur par
+défaut mutable est évaluée une seule fois et partagée entre toutes les
+instances qui ne fournissent pas explicitement ce champ ; <code>default_factory</code>
+garantit qu'une nouvelle liste est créée à chaque instanciation.</p>
+<h3 id="contraintes-de-boundingbox">Contraintes de <code>BoundingBox</code><a class="headerlink" href="#contraintes-de-boundingbox" title="Permanent link">&para;</a></h3>
+<p><code>x</code>/<code>y</code> sont bornés à <code>&gt;= 0</code>, <code>width</code>/<code>height</code> à <code>&gt; 0</code>. Aucune borne haute
+n'est posée : le schéma <code>BoundingBox</code> n'a aucun moyen de savoir si les
+coordonnées dépassent l'image, puisqu'il ne connaît pas sa taille. Cette
+vérification est repoussée au code métier, au moment où l'image et sa
+bounding box seront disponibles ensemble (voir
+<a href="../schema-donnees/">Schéma de données</a>).</p>
+<h3 id="exemple-json-du-prompt-ecrit-a-la-main">Exemple JSON du prompt écrit à la main<a class="headerlink" href="#exemple-json-du-prompt-ecrit-a-la-main" title="Permanent link">&para;</a></h3>
+<p>Le gabarit JSON du prompt d'extraction (<code>_JSON_EXAMPLE</code> dans
+<code>service/prompts.py</code>) est écrit à la main plutôt que généré dynamiquement à
+partir du schéma Pydantic. Générer cet exemple automatiquement demanderait
+une fonction récursive de sérialisation, pour un gain jugé faible au vu de la
+taille actuelle du schéma. C'est un risque assumé de redondance entre
+<code>schemas.py</code> et <code>prompts.py</code> : les deux peuvent diverger si l'un est modifié
+sans l'autre.</p>
+<p>Un test dédié (<code>tests/test_prompt.py::test_json_example_matches_schema_recursively</code>)
+compare récursivement les clés de l'exemple du prompt à celles du schéma
+(<code>model_fields.keys()</code>). Toute divergence entre les deux fait désormais
+échouer les tests en CI, au lieu de rester un écart implicite entre deux
+fichiers.</p>
+<h3 id="pas-de-yield-dans-le-loader-de-dataset">Pas de <code>yield</code> dans le loader de dataset<a class="headerlink" href="#pas-de-yield-dans-le-loader-de-dataset" title="Permanent link">&para;</a></h3>
+<p><code>list_dataset_images()</code> (<code>service/dataset_loader.py</code>) retourne une liste
+matérialisée plutôt qu'un générateur, malgré le gain mémoire potentiel d'un
+<code>yield</code> sur un dataset volumineux. Le dataset du projet reste de taille
+réduite, ce qui rend ce gain inutile dans ce contexte. Si le dataset devenait
+un jour très volumineux, repasser à un générateur serait pertinent - au prix
+de devoir boucler dessus pour accéder aux éléments, au lieu d'indexer
+librement une liste.</p>
+<h3 id="parsing-defensif-de-la-reponse-du-vlm">Parsing défensif de la réponse du VLM<a class="headerlink" href="#parsing-defensif-de-la-reponse-du-vlm" title="Permanent link">&para;</a></h3>
+<p>Le VLM ne renvoie pas toujours du JSON propre : il peut l'entourer de texte
+ou de balises Markdown. <code>parse_vlm_response</code> garde ce qui va de la première
+accolade <code>{</code> à la dernière <code>}</code>, le charge, puis le valide avec Pydantic.
+Tout échec (réponse vide, JSON invalide, schéma non respecté) lève une seule
+exception, <code>VLMResponseParsingError</code>, qui garde la réponse brute pour le
+diagnostic. Il n'y a pas de nouvelle tentative auprès du VLM : l'image est
+simplement sautée.</p>
+<h3 id="un-embedding-par-element-pas-par-image">Un embedding par élément, pas par image<a class="headerlink" href="#un-embedding-par-element-pas-par-image" title="Permanent link">&para;</a></h3>
+<p>C'est le cœur du projet. Une image donne une entrée pour son décor, une par
+objet détecté et une pour son sujet principal. Un détail secondaire a ainsi
+son propre vecteur au lieu d'être dilué dans un vecteur global de la scène.</p>
+<h3 id="texte-dun-objet-label-couleur-etat">Texte d'un objet : label, couleur, état<a class="headerlink" href="#texte-dun-objet-label-couleur-etat" title="Permanent link">&para;</a></h3>
+<p>Le texte embeddé pour un objet est <code>label couleur état</code> dans cet ordre fixe
+(<code>object_to_text</code>), par exemple « ananas jaune dans un bac ». La position
+(« centre droit ») et la bounding box restent hors du texte : ce ne sont pas
+des mots qu'un utilisateur tape dans une requête. Elles sont gardées en
+métadonnées. C'est une hypothèse, elle n'a pas été mesurée.</p>
+<h3 id="bounding-box-aplatie">Bounding box aplatie<a class="headerlink" href="#bounding-box-aplatie" title="Permanent link">&para;</a></h3>
+<p>ChromaDB n'accepte que des métadonnées scalaires. La boîte est donc
+découpée en <code>bbox_x</code>, <code>bbox_y</code>, <code>bbox_width</code>, <code>bbox_height</code>, avec un
+booléen <code>has_bbox</code> (<code>bbox_to_metadata</code>).</p>
+<h3 id="identifiants-et-marqueur-de-fin">Identifiants et marqueur de fin<a class="headerlink" href="#identifiants-et-marqueur-de-fin" title="Permanent link">&para;</a></h3>
+<p>Les ids suivent le nom de l'image : <code>nom:0</code>, <code>nom:1</code>... pour les objets,
+<code>nom:background</code> pour le décor, <code>nom:main</code> pour le sujet principal. Le
+séparateur <code>:</code> évite la confusion avec les noms du dataset, qui contiennent
+déjà <code>_numéro</code>.</p>
+<p>L'entrée <code>main</code> est écrite <strong>en dernier</strong> : si elle est présente, l'image a
+été indexée en entier. <code>index_dataset</code> lit ce marqueur avec <code>index.exists</code>
+avant chaque image et saute celles qui sont déjà complètes : c'est ce qui
+permet de reprendre une indexation interrompue.</p>
+<h3 id="reprise-exists-appele-hors-du-try">Reprise : <code>exists</code> appelé hors du <code>try</code><a class="headerlink" href="#reprise-exists-appele-hors-du-try" title="Permanent link">&para;</a></h3>
+<p>Dans <code>index_dataset</code>, <code>exists</code> est appelé avant le bloc <code>try</code> qui saute les
+réponses VLM inutilisables. Une <code>ValueError</code> levée par <code>exists</code> (id
+invalide) n'est donc pas comptée comme une image en échec : elle arrête
+l'indexation, comme les autres erreurs qui ne viennent pas du VLM.</p>
+<h3 id="tout-calculer-avant-decrire">Tout calculer avant d'écrire<a class="headerlink" href="#tout-calculer-avant-decrire" title="Permanent link">&para;</a></h3>
+<p><code>index_image</code> calcule tous les embeddings d'une image avant le premier
+<code>add</code>. Si un embedding échoue, rien n'est écrit pour cette image. Une panne
+pendant l'écriture peut encore laisser des entrées partielles, mais
+l'absence de <code>main</code> permet de la repérer : l'image est alors réindexée à la
+relance. Comme <code>add</code> remplace les entrées de même id, seules d'anciennes
+entrées d'objets en trop peuvent rester (si la nouvelle description a moins
+d'objets) ; il faudrait une suppression par image côté stockage pour les
+retirer.</p>
+<h3 id="temperature-0-pour-le-vlm">Température 0 pour le VLM<a class="headerlink" href="#temperature-0-pour-le-vlm" title="Permanent link">&para;</a></h3>
+<p>Le VLM reçoit une température de 0 par défaut (<code>VCROP_VLM_TEMPERATURE</code>) :
+la même image donne la même description, ce qui rend l'index
+reproductible et convient à une extraction JSON. Sur <code>desktop_0.jpg</code>, deux
+appels à température 0 ont donné une sortie identique, et deux appels à
+température 1 des sorties différentes (<code>docs/essais/essai-9-temperature.md</code>).
+Une seule image a été testée.</p>
+<h3 id="sujet-principal-vide-refuse">Sujet principal vide refusé<a class="headerlink" href="#sujet-principal-vide-refuse" title="Permanent link">&para;</a></h3>
+<p>Sans sujet principal, pas d'entrée <code>main</code>, donc pas de marqueur. Le cas lève
+une <code>ValueError</code> et l'image est sautée par <code>index_dataset</code>. Solution
+provisoire : la validation pourrait se faire directement dans le schéma.</p>
+<h3 id="quelles-erreurs-sauter-pendant-lindexation-dun-dossier">Quelles erreurs sauter pendant l'indexation d'un dossier<a class="headerlink" href="#quelles-erreurs-sauter-pendant-lindexation-dun-dossier" title="Permanent link">&para;</a></h3>
+<p><code>index_dataset</code> saute les images dont la réponse VLM est inutilisable
+(<code>VLMResponseParsingError</code>, <code>ValueError</code>) et laisse remonter tout le reste
+(réseau, timeout). Une réponse ratée ne concerne qu'une image, une panne du
+serveur les concernera toutes : inutile de continuer.</p>
+<h3 id="pas-de-vlm-a-la-recherche">Pas de VLM à la recherche<a class="headerlink" href="#pas-de-vlm-a-la-recherche" title="Permanent link">&para;</a></h3>
+<p>La requête est embeddée directement par <code>embeddinggemma</code>, le même modèle que
+pour l'indexation. Pas de reformulation ni de re-classement par le VLM :
+une requête coûte environ 0,2 s au lieu de plusieurs dizaines de secondes.
+C'est une extension possible, hors du périmètre actuel. Le seul
+re-classement est le bonus de label décrit plus bas, qui ne fait appel à
+aucun modèle.</p>
+<h3 id="resultats-regroupes-par-image">Résultats regroupés par image<a class="headerlink" href="#resultats-regroupes-par-image" title="Permanent link">&para;</a></h3>
+<p>L'index stocke des éléments, mais l'utilisateur cherche des images.
+<code>search_image</code> renvoie donc une ligne par image <code>{image, distance,
+matched}</code>, où <code>distance</code> et <code>matched</code> sont ceux de l'élément le mieux classé.
+Pour avoir assez d'images différentes après regroupement, ChromaDB est
+interrogé avec <code>k × ELEMENTS_PER_IMAGE</code> éléments (10, constante dans
+<code>config.py</code> ajoutée avec l'accord du Bloc B). Le 10 vient des 11 entrées
+mesurées sur <code>market_0.jpg</code> ; il reste à vérifier en comptant les doublons
+sur les requêtes d'évaluation.</p>
+<p>Avant le regroupement, les éléments sont classés par distance, avec un
+bonus de 0,1 retiré à la distance d'un objet dont la métadonnée <code>label</code>
+apparaît comme mot entier dans la requête, sans tenir compte de la casse
+(<code>LABEL_BONUS</code> et <code>_ranking_score</code> dans <code>core.py</code>). Le classement combine
+ainsi la similarité vectorielle et les métadonnées. Le bonus ne sert qu'au
+classement : la <code>distance</code> renvoyée reste celle calculée par ChromaDB.</p>
+<p>Le regroupement garde ensuite le premier élément vu pour chaque image, donc
+son élément le mieux classé, sans dépendre de l'ordre renvoyé par ChromaDB.
+Le regroupement lit <code>metadata["image"]</code>, présent sur toutes les entrées, au
+lieu de découper l'id.</p>
+<p>Limites connues du bonus : pas de synonymes (« moto » ne profite pas du
+label « scooter »), pas de pluriels (« vélos » ne correspond pas au label
+« vélo »), un label de plusieurs mots doit apparaître tel quel, et seuls les
+<code>k × 10</code> éléments renvoyés par ChromaDB sont reclassés. La valeur 0,1 est
+arbitraire, elle n'a pas été réglée sur les requêtes d'évaluation, et son
+effet sur le score de l'évaluation n'a pas encore été mesuré.</p>
+<h3 id="requete-limitee-a-100-caracteres">Requête limitée à 100 caractères<a class="headerlink" href="#requete-limitee-a-100-caracteres" title="Permanent link">&para;</a></h3>
+<p>Les éléments indexés sont des textes courts. Une requête longue mélange
+plusieurs idées dans un seul vecteur et ressemble moins à chacun d'eux. La
+requête est donc coupée à 100 caractères (<code>MAX_QUERY_LENGTH</code>), sans erreur.
+L'interface ne limite pas la saisie : c'est le service qui coupe.</p>
+<h3 id="un-point-dentree-unique-pour-lapi">Un point d'entrée unique pour l'API<a class="headerlink" href="#un-point-dentree-unique-pour-lapi" title="Permanent link">&para;</a></h3>
+<p><code>search_image</code> demande un embedder et un index déjà construits. Pour que
+l'API n'ait pas à importer Ollama et ChromaDB, <code>search_images(query, k)</code>
+(<code>service/search_service.py</code>) les construit à sa place :</p>
+<ul>
+<li><code>_build_dependencies</code> est exécutée une seule fois (<code>functools.cache</code>),
+  les appels suivants réutilisent le client et l'index ;</li>
+<li>elle vérifie d'abord que <code>data/chroma/chroma.sqlite3</code> existe, sinon elle
+  lève <code>FileNotFoundError</code>, avant d'ouvrir une connexion à Ollama. Tester le
+  fichier plutôt que le dossier évite qu'un dossier vide passe pour un
+  index ; cela prouve qu'un index existe, pas qu'il est complet ;</li>
+<li>le client Ollama utilise un timeout de 10 s, suffisant pour un embedding ;</li>
+<li><code>search_images</code> n'attrape aucune exception : c'est l'API qui connaît ses
+  codes HTTP. <code>_build_dependencies</code> est séparée pour que les tests la
+  remplacent par de faux objets.</li>
+</ul>
+<h2 id="bloc-b-infra-donnees">Bloc B - Infra &amp; données<a class="headerlink" href="#bloc-b-infra-donnees" title="Permanent link">&para;</a></h2>
+<p>Responsable : GOBFERT Frédéric. Choix constatés dans le code et dans
+<code>docs/FRED_REPORT.md</code>.</p>
+<h3 id="interfaces-abstraites-devant-ollama-et-chromadb">Interfaces abstraites devant Ollama et ChromaDB<a class="headerlink" href="#interfaces-abstraites-devant-ollama-et-chromadb" title="Permanent link">&para;</a></h3>
+<p><code>BaseVLM</code>, <code>BaseEmbedding</code> et <code>BaseVectorIndex</code> isolent le reste du code des
+outils concrets. <code>ChromaVectorIndex</code> hérite de <code>BaseVectorIndex</code> pour pouvoir
+changer de base vectorielle sans toucher au Bloc A. Les tests du Bloc A en
+profitent : ils remplacent ces classes par des faux.</p>
+<h3 id="adaptateurs-asynchrones">Adaptateurs asynchrones<a class="headerlink" href="#adaptateurs-asynchrones" title="Permanent link">&para;</a></h3>
+<p>Les adaptateurs et le wrapper sont passés en asynchrone (httpx) en octobre.
+Le Bloc A a suivi : <code>index_image</code>, <code>index_dataset</code> et <code>search_image</code> sont des
+fonctions <code>async</code>.</p>
+<h3 id="add-en-upsert-et-exists"><code>add</code> en upsert, et <code>exists</code><a class="headerlink" href="#add-en-upsert-et-exists" title="Permanent link">&para;</a></h3>
+<p><code>ChromaVectorIndex.add</code> appelle <code>upsert</code> et non <code>add</code> de ChromaDB : d'après
+le commentaire du code, <code>add</code> ignore sans erreur un id déjà présent. Une
+relance de l'indexation sur des ids existants avait d'ailleurs donné des
+distances identiques, comme si rien n'avait été remplacé. <code>exists(id)</code> interroge la collection sans charger les
+vecteurs (<code>include=[]</code>) ; c'est elle qui permet la reprise.</p>
+<h3 id="score-similarity">Score <code>similarity</code><a class="headerlink" href="#score-similarity" title="Permanent link">&para;</a></h3>
+<p>Chaque résultat porte, en plus de la distance, une similarité cosinus
+calculée par <code>1 - distance / 2</code>. La formule vient de la métrique par défaut
+de ChromaDB (L2 au carré) et de vecteurs de norme 1 : L2² = 2 - 2 × cos.
+L'interface affiche ce score, plus lisible qu'une distance.</p>
+<h3 id="temperature-du-vlm-validee">Température du VLM validée<a class="headerlink" href="#temperature-du-vlm-validee" title="Permanent link">&para;</a></h3>
+<p><code>OllamaVLM</code> refuse une température qui n'est pas un nombre (un booléen est
+refusé) ou qui sort de l'intervalle [0, 1], puis l'envoie à Ollama dans
+<code>options.temperature</code> à chaque génération.</p>
+<h3 id="validation-des-entrees-dans-les-adaptateurs">Validation des entrées dans les adaptateurs<a class="headerlink" href="#validation-des-entrees-dans-les-adaptateurs" title="Permanent link">&para;</a></h3>
+<p>Chaque adaptateur vérifie d'abord le type, puis la valeur (chaîne vide,
+vecteur vide, <code>k &lt;= 0</code>) avant d'appeler Ollama ou ChromaDB. Le Bloc A a
+repris la même convention en deux temps dans ses propres fonctions.</p>
+<h3 id="configuration-par-variables-denvironnement">Configuration par variables d'environnement<a class="headerlink" href="#configuration-par-variables-denvironnement" title="Permanent link">&para;</a></h3>
+<p>L'URL du serveur, les noms des modèles (PR #18) et la température du VLM
+(PR #33) sont lus depuis <code>.env</code> ou l'environnement (<code>VCROP_*</code>), avec des
+valeurs par défaut pour la CI. Une variable déjà définie dans
+l'environnement n'est pas écrasée par <code>.env</code>.</p>
+<!-- TODO (Frédéric) : compléter ou corriger. -->
+
+<h2 id="bloc-c-interface-livraison">Bloc C - Interface &amp; livraison<a class="headerlink" href="#bloc-c-interface-livraison" title="Permanent link">&para;</a></h2>
+<p>Responsable : LEVITRE Mathys. Choix constatés dans le code sur main
+(<code>backend/</code>, <code>frontend/</code>, <code>docker/</code>).</p>
+<h3 id="interface-en-conversation">Interface en conversation<a class="headerlink" href="#interface-en-conversation" title="Permanent link">&para;</a></h3>
+<p>L'interface (Vue 3, Vite, Pinia pour l'état) est pensée comme une
+messagerie : l'utilisateur tape sa recherche et les résultats arrivent comme
+une réponse dans le fil. Elle demande toujours 5 images (<code>k: 5</code>) et bloque
+une nouvelle recherche tant que la précédente n'a pas répondu.</p>
+<h3 id="score-affiche-tel-quel">Score affiché tel quel<a class="headerlink" href="#score-affiche-tel-quel" title="Permanent link">&para;</a></h3>
+<p>Pour chaque image, l'interface affiche le score <code>similarity</code> brut arrondi à
+deux décimales (par exemple 0,73), sans le convertir en pourcentage : aucun
+seuil fiable de pertinence n'a été mesuré.</p>
+<h3 id="api-fastapi">API FastAPI<a class="headerlink" href="#api-fastapi" title="Permanent link">&para;</a></h3>
+<p>L'API est écrite avec FastAPI, organisée en routeurs (<code>RequestsRouter</code>,
+<code>ResponsesRouter</code>). La recherche passe par <code>POST /requests/</code> avec un modèle
+<code>Request</code> (<code>query</code>, <code>k</code> à 5 par défaut, au moins 1) et renvoie des
+<code>SearchResult</code> (<code>rank</code>, <code>image</code>, <code>distance</code>, <code>similarity</code>, <code>matched</code>). Les
+erreurs du moteur deviennent des codes HTTP (422, 503, 500), que
+l'interface traduit en messages lisibles.</p>
+<p>L'API sert aussi les images du dataset sur <code>/dataset/&lt;image&gt;</code>, pour les
+vignettes, et autorise les origines du serveur de développement Vite (5173)
+et de l'interface Docker (8080) par CORS.</p>
+<h3 id="conteneurisation">Conteneurisation<a class="headerlink" href="#conteneurisation" title="Permanent link">&para;</a></h3>
+<p>Le Dockerfile du frontend construit l'interface avec Node puis la sert en
+statique sur le port 8080. Celui du backend installe le projet en mode
+éditable dans <code>/app</code>, pour que <code>config.py</code> retrouve <code>data/chroma</code> et
+<code>dataset/</code> à partir de l'emplacement des sources. L'index <code>data/</code> n'est pas
+copié dans l'image : il est monté depuis la machine hôte. ChromaDB est
+embarqué dans le backend, il n'y a pas de service ChromaDB séparé.</p>
+<!-- TODO (Mathys) : relire et compléter. -->
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
+        
+          
+          <a href="../schema-donnees/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: Schéma de données">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Précédent
+              </span>
+              <div class="md-ellipsis">
+                Schéma de données
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../stockage/" class="md-footer__link md-footer__link--next" aria-label="Suivant: Stockage vectoriel">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Suivant
+              </span>
+              <div class="md-ellipsis">
+                Stockage vectoriel
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "search.suggest", "content.code.copy", "content.tabs.link", "navigation.footer"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
