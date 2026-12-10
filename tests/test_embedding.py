@@ -52,3 +52,36 @@ async def test_text_must_not_be_empty():
 
     with pytest.raises(ValueError):
         await embedding.embed(text="   ")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "raw_text",
+    [
+        "un vélo rouge  ",
+        "  un vélo rouge",
+        "un  vélo   rouge",
+        "un vélo\nrouge",
+        "un\tvélo rouge",
+        "un\xa0vélo rouge",
+    ],
+)
+async def test_embed_normalizes_whitespace(raw_text):
+    client = create_autospec(OllamaWrapper, instance=True)
+    client.embed.return_value = [0.1]
+    embedding = OllamaEmbedding(client=client, model="embeddinggemma")
+
+    await embedding.embed(raw_text)
+
+    client.embed.assert_awaited_once_with(model="embeddinggemma", text="un vélo rouge")
+
+
+@pytest.mark.asyncio
+async def test_embed_keeps_case_and_accents():
+    client = create_autospec(OllamaWrapper, instance=True)
+    client.embed.return_value = [0.1]
+    embedding = OllamaEmbedding(client=client, model="embeddinggemma")
+
+    await embedding.embed("Un Vélo Rouge")
+
+    client.embed.assert_awaited_once_with(model="embeddinggemma", text="Un Vélo Rouge")
