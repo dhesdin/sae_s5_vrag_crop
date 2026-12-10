@@ -1,99 +1,118 @@
-# Indexer un dossier d'images
+# 3. Préparer les images (indexation)
 
-L'indexation se fait **une seule fois par image**. C'est l'étape lente : le
-VLM doit regarder chaque photo et la décrire.
+Avant de pouvoir chercher dans vos photos, l'application doit les
+**regarder une première fois**. C'est ce qu'on appelle l'**indexation**.
 
-## Lancer l'indexation du dataset
+## Ce qui se passe pendant l'indexation
 
-Depuis la racine du dépôt, avec un serveur Ollama joignable (celui de
-l'IUT par défaut, ou celui de `VCROP_OLLAMA_URL`) :
+Pour chaque photo, l'intelligence artificielle de l'IUT écrit ce qu'elle
+voit : le sujet principal, le décor, et chaque objet avec sa couleur.
+L'application range ces descriptions dans un **index**, un peu comme le
+fichier d'une bibliothèque, pour pouvoir les comparer très vite ensuite.
 
-```bash
-python scripts/manual_dataset_index.py
+```mermaid
+flowchart LR
+    A["Photo"] --> B["L'IA décrit la photo<br/>(1 à 2 minutes)"]
+    B --> C["Chaque élément est<br/>rendu comparable"]
+    C --> D[("Index")]
+    D --> E{"Encore des<br/>photos ?"}
+    E -->|oui| A
+    E -->|non| F["Indexation terminée"]
 ```
 
-Le script liste les images de `dataset/`, les indexe une par une et écrit
-l'index ChromaDB dans `data/chroma` (collection `crop_embeddings`). Il
-affiche les modèles et la température du VLM, une ligne par image avec sa
-durée, puis un bilan :
+!!! info "Une seule fois par photo"
+    Une photo déjà indexée n'est jamais refaite. Si vous ajoutez des
+    photos plus tard, seules les nouvelles seront traitées.
 
-```text
-beach_0.jpg indexed in 49.4 seconds
-...
-Indexed: 30
-Skipped (already indexed): 0
-Failed: []
-Total time: 1552.6 seconds
-```
+## Quand faut-il indexer ?
 
-!!! note "Compter environ 26 minutes"
-    Sur le serveur de l'IUT, les 30 images ont pris 1552,6 s, soit 51,8 s
-    par image en moyenne (entre 35 et 73 s). Sortie complète :
-    `docs/essais/essai-3-index-dataset.md`. Cet essai date d'avant la
-    reprise : sa sortie n'a pas encore la ligne `Skipped`.
+- **après l'installation**, avant la toute première recherche : l'index
+  n'existe pas encore ;
+- **après avoir ajouté des photos** dans le dossier `dataset` ;
+- quand une recherche affiche « Index de recherche absent ».
 
-## Relancer après une interruption
+Dans les autres cas, inutile de recommencer : l'index est conservé, même
+quand vous éteignez l'application.
 
-Le script peut être relancé sans risque : chaque image déjà indexée en
-entier est sautée et comptée dans `Skipped`. Sur l'index complet, une
-relance saute les 30 images en 0,14 s (`docs/essais/essai-7-reprise-indexation.md`).
+## Étape par étape
 
-Une image est considérée comme indexée quand son entrée `nom:main` existe.
-Cette entrée est écrite en dernier, donc une image coupée au milieu de
-l'écriture n'est pas sautée : elle est réindexée.
+### 1. Vérifier les photos à indexer
 
-!!! warning "Image coupée au milieu de l'écriture"
-    La réindexation écrase les entrées qui ont le même id, mais une ancienne
-    entrée d'objet peut rester si la nouvelle description contient moins
-    d'objets. Pour un index propre après une telle coupure, supprimez le
-    dossier `data/chroma` et relancez tout.
+Les photos à indexer sont celles du dossier **`dataset`**, dans le dossier
+de l'application. Il contient déjà 30 photos d'exemple.
 
-## Ce qui se passe pour chaque image
+Pour utiliser vos propres photos, copiez-les dans ce dossier. Formats
+acceptés : **`.jpg`, `.jpeg` et `.png`**. Les autres fichiers sont ignorés.
 
-C'est la fonction `index_image` (`src/v_crop_rag/service/core.py`) qui fait
-le travail :
+!!! warning "Deux photos, deux noms"
+    Une photo est reconnue par son **nom de fichier**. Si vous ajoutez une
+    photo qui porte le même nom qu'une photo déjà indexée, elle est
+    considérée comme déjà faite et ne sera pas décrite. Renommez-la avant.
 
-1. le VLM reçoit l'image et le prompt d'extraction, et répond en JSON ;
-2. la réponse est vérifiée par le parsing défensif et convertie en
-   [`ImageDescription`](../technique/schema-donnees.md) ;
-3. un embedding est calculé pour le décor, pour chaque objet détecté et pour
-   le sujet principal ;
-4. une fois **tous** les embeddings calculés, les entrées sont écrites dans
-   l'index, le sujet principal en dernier.
+### 2. Cliquer sur « Indexer »
 
-Une image donne en général une dizaine d'entrées (11 mesurées sur
-`market_0.jpg`). Le détail de ce qui est stocké est sur la page
-[Stockage vectoriel](../technique/stockage.md).
+Le bouton **Indexer** se trouve en haut à droite de l'écran (repère 3 sur
+la page [Découvrir l'écran](interface.md)).
 
-## Quand une image échoue
+### 3. Suivre la progression
 
-`index_dataset` parcourt la liste et applique une règle simple :
+Le bouton devient gris et affiche **Indexation…**. À sa gauche, un compteur
+indique le nombre de photos traitées sur le total, et une barre de
+progression avance sous le bouton.
 
-- **image déjà indexée** (son entrée `nom:main` existe) : elle est sautée
-  et notée dans `skipped` ;
-- **réponse du VLM inutilisable** (JSON invalide, champ manquant, sujet
-  principal vide) : l'image est sautée, notée dans `failed` avec la raison,
-  et la boucle continue ;
-- **toute autre erreur** (serveur injoignable, timeout, erreur d'embedding) :
-  l'indexation s'arrête, car le problème touchera aussi les images
-  suivantes.
+![Indexation en cours : 12 photos traitées sur 30](../images/06-indexation-en-cours.png){ .capture }
 
-Sur l'essai complet, aucune image n'a été sautée.
+!!! tip "Combien de temps ?"
+    Comptez **une à deux minutes par photo**. Lors du dernier essai
+    (09/12/2026, à l'IUT), les 30 photos d'exemple ont pris **environ une
+    heure**. La durée dépend aussi de la charge du serveur de l'IUT, qui
+    est partagé.
 
-## Utiliser les fonctions depuis Python
+Pendant ce temps :
 
-```python
-from pathlib import Path
+- **vous pouvez faire des recherches** : l'application reste utilisable,
+  sur les photos déjà indexées ;
+- **vous pouvez recharger la page** : la progression réapparaît ;
+- **l'application doit rester allumée** : si vous l'arrêtez, l'indexation
+  s'arrête aussi. Ce n'est pas grave : cliquez de nouveau sur **Indexer**
+  au prochain lancement, elle reprendra là où elle s'était arrêtée.
 
-from v_crop_rag.service.core import index_dataset
-from v_crop_rag.service.dataset_loader import list_dataset_images
+### 4. Lire le bilan
 
-images = list_dataset_images(Path("dataset"))   # .jpg, .jpeg, .png, triés
-result = await index_dataset(images, vlm, embedding, index)
-# {"indexed": ["beach_0.jpg", ...], "skipped": [...], "failed": [("nom.jpg", "raison"), ...]}
-```
+À la fin, un message apparaît en haut à droite pendant quelques secondes
+(la croix le ferme tout de suite). Celui-ci reprend le bilan réel du
+dernier essai : 29 photos indexées, une en échec.
 
-`vlm`, `embedding` et `index` sont les adaptateurs du Bloc B (`OllamaVLM`,
-`OllamaEmbedding`, `ChromaVectorIndex`). Le chemin du dataset est résolu
-depuis la racine du dépôt (le dossier qui contient `pyproject.toml`). Le script
-`scripts/manual_dataset_index.py` montre comment les construire.
+![Message de fin d'indexation](../images/07-indexation-terminee.png){ .capture }
+
+| Partie du message | Ce que ça veut dire |
+|---|---|
+| « N images indexées » | photos décrites et ajoutées à l'index cette fois-ci |
+| « N déjà présentes » | photos déjà indexées avant, laissées telles quelles |
+| « N en échec » | photos que l'IA n'a pas réussi à décrire (voir plus bas) |
+
+Les parties à zéro ne sont pas affichées.
+
+## Si une photo est « en échec »
+
+Il arrive que l'IA ne parvienne pas à décrire une photo : sa réponse est
+incomplète ou illisible. La photo est alors mise de côté et l'indexation
+continue avec les suivantes. Les autres photos sont cherchables
+normalement.
+
+Relancer l'indexation **ne règle généralement pas** le problème : l'IA est
+réglée pour répondre la même chose à chaque fois pour une même photo. Lors
+du dernier essai, la photo en échec a échoué de la même façon à la
+relance. Elle ne sera simplement pas trouvée par la recherche.
+
+## Si l'indexation s'interrompt
+
+Un message **Indexation interrompue** signifie que l'indexation s'est
+arrêtée en cours de route, par exemple parce que le serveur de l'IUT n'est
+plus joignable. Le message en donne la raison.
+
+Les photos déjà traitées restent dans l'index. Une fois le problème réglé
+(voir [Que faire si…](faq.md)), cliquez de nouveau sur **Indexer** : seules
+les photos manquantes seront traitées.
+
+Étape suivante : [Rechercher une image](recherche.md).

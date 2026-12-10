@@ -2,6 +2,32 @@
 
 Recherche d'images par leurs éléments constitutifs.
 
+## Par où commencer
+
+<div class="grid cards" markdown>
+
+-   :material-account:{ .lg .middle } **Vous voulez utiliser l'application**
+
+    ---
+
+    Installer, préparer les photos, chercher une image et lire les
+    résultats, pas à pas et sans connaissance technique.
+
+    [:octicons-arrow-right-24: Manuel utilisateur](utilisateur/index.md)
+
+-   :material-code-braces:{ .lg .middle } **Vous travaillez sur le code**
+
+    ---
+
+    Architecture, schéma de données, choix techniques, essais, scripts et
+    API.
+
+    [:octicons-arrow-right-24: Documentation technique](technique/architecture.md)
+
+</div>
+
+## Le principe
+
 L'idée de départ est simple : une recherche d'image classique résume une
 photo en un seul vecteur, ce qui noie les détails. Un parasol rouge au fond
 d'une photo de plage passe inaperçu. Ici, chaque image est décrite par un VLM
@@ -42,11 +68,13 @@ la recherche reste sensible aux synonymes. Le détail des mesures est dans
 
 ## Organisation de la documentation
 
-- **Documentation utilisateur** : installer le projet, indexer le dataset,
-  lancer l'application, faire une recherche et lire un résultat.
-  Point d'entrée : [Installation & lancement](utilisateur/installation.md).
+- **Manuel utilisateur** : pour la personne qui utilise l'application,
+  sans connaissance technique. Il suit l'ordre chronologique : installer,
+  découvrir l'écran, préparer les images, rechercher, lire les résultats,
+  arrêter. Point d'entrée : [Présentation](utilisateur/index.md).
 - **Documentation technique** : architecture en blocs, schéma de données,
-  choix techniques, stockage vectoriel, essais réels et déploiement.
+  choix techniques, stockage vectoriel, essais réels, déploiement, et
+  utilisation des scripts et de l'API.
   Point d'entrée : [Architecture](technique/architecture.md).
 
 Le suivi semaine par semaine (sprints, journaux de bord, sorties brutes des

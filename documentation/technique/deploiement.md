@@ -7,7 +7,7 @@ Bloc C (LEVITRE Mathys). Il est sur main depuis le 08/12/2026.
 
 - Docker et Docker Compose ;
 - un index dans `data/chroma` (voir
-  [Indexer un dossier d'images](../utilisateur/indexation.md)) : sans lui,
+  [Préparer les images](../utilisateur/indexation.md)) : sans lui,
   la recherche répond « Index de recherche absent » ;
 - un serveur Ollama joignable depuis le conteneur : celui de l'IUT par
   défaut, donc le réseau de l'IUT.

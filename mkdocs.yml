@@ -4,6 +4,7 @@ docs_dir: documentation
 
 theme:
   name: material
+  language: fr
   palette:
     - scheme: default
       primary: teal
@@ -26,13 +27,26 @@ theme:
   - navigation.top
   - search.suggest
   - content.code.copy
+  - content.tabs.link
+  - navigation.footer
 
 extra_css:
   - stylesheets/extra.css
 
 markdown_extensions:
   - admonition
+  - attr_list
+  - def_list
+  - md_in_html
+  - toc:
+      permalink: true
   - pymdownx.details
+  - pymdownx.keys
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.tabbed:
+      alternate_style: true
   - tables
   - pymdownx.superfences:
       custom_fences:
@@ -42,12 +56,16 @@ markdown_extensions:
 
 nav:
   - Accueil: index.md
-  - Documentation Utilisateur:
-      - Installation & lancement: utilisateur/installation.md
-      - Indexer un dossier d'images: utilisateur/indexation.md
-      - Rechercher une image: utilisateur/recherche.md
-      - Comprendre un résultat: utilisateur/resultats.md
-      - FAQ / erreurs courantes: utilisateur/faq.md
+  - Manuel utilisateur:
+      - Présentation: utilisateur/index.md
+      - 1. Installer l'application: utilisateur/installation.md
+      - 2. Découvrir l'écran: utilisateur/interface.md
+      - 3. Préparer les images: utilisateur/indexation.md
+      - 4. Rechercher une image: utilisateur/recherche.md
+      - 5. Lire les résultats: utilisateur/resultats.md
+      - 6. Arrêter et relancer: utilisateur/arreter.md
+      - Que faire si…: utilisateur/faq.md
+      - Glossaire: utilisateur/glossaire.md
   - Documentation Technique:
       - Architecture: technique/architecture.md
       - Schéma de données: technique/schema-donnees.md
@@ -56,3 +74,4 @@ nav:
       - Essais et mesures: technique/essais.md
       - Génération et déploiement: technique/generation-deploiement.md
       - Déploiement applicatif (Docker): technique/deploiement.md
+      - Utilisation pour les développeurs: technique/utilisation-developpeur.md

@@ -41,7 +41,7 @@ qui vérifient la persistance.
 
 L'index n'est donc pas versionné : il faut le reconstruire avec
 `scripts/manual_dataset_index.py` (environ 26 minutes, voir
-[Indexer un dossier d'images](../utilisateur/indexation.md)). Avec Docker
+[Utilisation pour les développeurs](utilisation-developpeur.md#indexer-en-ligne-de-commande)). Avec Docker
 Compose, le dossier `data/` de la machine est monté dans le conteneur du
 backend (`/app/data`) : l'API lit le même index.
 

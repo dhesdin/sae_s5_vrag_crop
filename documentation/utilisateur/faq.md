@@ -1,112 +1,136 @@
-# FAQ / erreurs courantes
+# Que faire si…
 
-Les problèmes ci-dessous ont tous été rencontrés pendant le projet.
+Cette page liste les problèmes que vous pouvez rencontrer, avec le message
+exact affiché et la marche à suivre. Ils ont tous été rencontrés pendant le
+projet.
 
-## « Ollama server is not running » ou erreur de connexion
+## Pendant une recherche
 
-Le serveur Ollama de l'IUT n'est joignable que depuis le réseau de l'IUT.
-Depuis chez soi, il faut un Ollama local (voir
-[Installation](installation.md#configurer-lacces-a-ollama)).
+Les erreurs de recherche s'affichent en rouge, à la place des résultats.
 
-Les scripts et l'API lisent l'adresse dans `VCROP_OLLAMA_URL` (fichier
-`.env` ou variable d'environnement), avec le serveur de l'IUT par défaut.
-Si vous avez copié `.env.example` sans le modifier, l'adresse vaut
-`http://10.X.X.X:XXXX` et ne mène nulle part.
+### « Serveur Ollama injoignable (réseau IUT requis) »
 
-## « Serveur Ollama injoignable » dans l'interface web
+![Message « Serveur Ollama injoignable »](../images/erreur-ollama.png){ .capture width="560" }
 
-L'API a répondu 503 : le backend n'arrive pas à joindre Ollama. Trois
-causes possibles :
+**Ce que ça veut dire** : l'application n'arrive pas à joindre le serveur
+d'intelligence artificielle de l'IUT (appelé *Ollama*).
 
-- **vous n'êtes pas sur le réseau de l'IUT** : depuis votre machine,
-  `curl -m 5 http://10.22.28.190:11434/api/tags` doit répondre ;
-- **`VCROP_OLLAMA_URL=http://localhost:11434` dans `.env`** : Docker
-  Compose transmet cette valeur au backend, et dans un conteneur
-  `localhost` désigne le conteneur lui-même. Supprimez la ligne (le
-  serveur de l'IUT est la valeur par défaut) ou mettez une adresse
-  joignable depuis le conteneur ;
-- **le `.env` a changé après le lancement** : les variables sont fixées à
-  la création du conteneur, un simple redémarrage ne suffit pas. Lancez
-  `docker compose up -d --force-recreate backend`.
+**Que faire** :
 
-Pour voir la valeur reçue par le backend :
+1. Vérifiez que votre ordinateur est connecté au **réseau de l'IUT**. Le
+   serveur n'est pas joignable depuis chez vous ni depuis un autre réseau.
+2. Réessayez dans quelques instants : le serveur de l'IUT est partagé et
+   peut être momentanément indisponible. Le même message s'affiche quand
+   il répond par une erreur.
+3. Si l'erreur persiste alors que vous êtes bien à l'IUT, la configuration
+   de l'application est peut-être en cause : transmettez la page
+   [Utilisation pour les développeurs](../technique/utilisation-developpeur.md#configuration)
+   à la personne qui a installé l'application.
 
-```bash
-docker compose exec backend sh -c 'echo $VCROP_OLLAMA_URL'
-```
+### « Index de recherche absent (lancer l'indexation) »
 
-## « Index de recherche absent » dans l'interface web
+![Message « Index de recherche absent »](../images/erreur-index.png){ .capture width="560" }
 
-L'API a répondu 500 : `data/chroma/chroma.sqlite3` n'existe pas. L'index
-n'est pas versionné, un clone neuf n'en a pas. Lancez l'indexation (voir
-[Indexer un dossier d'images](indexation.md)). Le dossier `data/` est monté
-dans le conteneur du backend, l'index construit sur votre machine y est donc
-visible directement.
+**Ce que ça veut dire** : les photos n'ont pas encore été préparées.
+C'est normal juste après l'installation.
 
-## « API injoignable (backend lancé ?) » dans l'interface web
+**Que faire** : cliquez sur **Indexer** en haut à droite et suivez la page
+[Préparer les images](indexation.md).
 
-Le navigateur n'a pas pu joindre l'API. L'interface appelle
-`http://localhost:8000`, c'est-à-dire la machine **du navigateur**. Si
-l'interface est ouverte depuis un autre poste, elle cherche l'API sur ce
-poste. L'API n'accepte par ailleurs que les origines `localhost:5173`,
-`127.0.0.1:5173` et `localhost:8080` (CORS). Voir
-[Déploiement applicatif](../technique/deploiement.md).
+### « API injoignable (backend lancé ?) »
 
-## `OllamaConnectionError` au premier appel du VLM, alors que le serveur répond
+![Message « API injoignable »](../images/erreur-api.png){ .capture width="560" }
 
-C'est un timeout. Le wrapper attend 60 s par défaut, et le premier appel au
-VLM peut dépasser ce délai le temps que le modèle se charge (essai du
-10/11/2026, `docs/essais/essai-1-timeout-vlm.md`). Les scripts d'indexation
-passent `timeout_s=300`. Si vous écrivez votre propre script, faites pareil.
+**Ce que ça veut dire** : la page s'affiche, mais le **moteur** de
+l'application, qui fait les recherches, ne répond pas.
 
-La recherche utilise un timeout de 10 s (`search_service.py`) : elle
-n'appelle que le modèle d'embedding, plus rapide.
+**Que faire** :
 
-## L'indexation a été coupée en route
+1. Vérifiez que l'application tourne : `docker compose ps` doit afficher
+   `backend` avec `Up` (voir [Arrêter et relancer](arreter.md)). Sinon,
+   relancez-la avec `docker compose up -d`.
+2. Ouvrez l'application **sur l'ordinateur où elle est installée**, à
+   l'adresse <http://localhost:8080>. Ouverte depuis un autre ordinateur,
+   la page s'affiche mais ne trouve pas le moteur.
 
-Relancez `python scripts/manual_dataset_index.py` : les images déjà
-indexées en entier sont sautées. Si la coupure a eu lieu pendant l'écriture
-d'une image, des entrées de l'ancienne description peuvent rester ; pour un
-index propre, supprimez `data/chroma` et relancez tout.
+### « Requête invalide »
 
-## « data/chroma not found »
+L'application n'a pas compris la recherche envoyée. Reformulez-la avec des
+mots simples et relancez-la.
 
-Le script d'évaluation a besoin d'un index. Lancez d'abord
-`python scripts/manual_dataset_index.py`.
+### Rien ne se passe quand je clique sur Rechercher
 
-## Une image apparaît dans « failed »
+La zone de recherche est peut-être vide : une recherche vide est ignorée.
+Une recherche est aussi ignorée tant que la précédente n'est pas terminée
+(message « Recherche en cours... »).
 
-Le VLM a renvoyé une réponse inutilisable : JSON cassé, champ obligatoire
-absent, ou sujet principal vide. L'image est sautée et la raison est notée
-(tronquée à 200 caractères). Avec la température par défaut (0), le VLM
-répond en principe la même chose à chaque passage : relancer ne suffira
-donc probablement pas. Une température plus haute (`VCROP_VLM_TEMPERATURE`)
-donne une autre réponse, au prix de la reproductibilité.
+### La photo que je cherche n'apparaît pas
 
-## La recherche ne trouve pas une image qui contient pourtant l'objet
+Voir [Lire les résultats](resultats.md#la-photo-que-je-cherche-napparait-pas).
 
-Deux causes vues sur les essais :
+## Pendant l'indexation
 
-- **le mot n'est pas celui du VLM** : il a écrit « moto » ou « motocycle »
-  là où la requête dit « scooter » ;
-- **la requête est trop pauvre** : « un réverbère » ou « un lampadaire »
-  échouent, « un lampadaire noir » marche, car le texte indexé était
-  « lampadaire noir éteint ».
+Les messages d'indexation apparaissent en haut à droite de l'écran.
 
-Ajouter la couleur ou essayer un synonyme aide souvent. Voir
-[Rechercher une image](recherche.md#ecrire-une-bonne-requete).
+| Message | Ce que ça veut dire | Que faire |
+|---|---|---|
+| **Indexation interrompue**, suivi d'une raison | l'indexation s'est arrêtée en route, souvent parce que le serveur de l'IUT n'est plus joignable | réglez le problème (réseau de l'IUT), puis cliquez de nouveau sur **Indexer** : elle reprend où elle s'était arrêtée |
+| **Indexation impossible** : « Dossier dataset absent » | le dossier des photos n'existe pas | vérifiez que le dossier `dataset` est bien dans le dossier de l'application, puis relancez l'application |
+| **Indexation** : « API injoignable (backend lancé ?) » | le moteur ne répond plus | voir [API injoignable](#api-injoignable-backend-lance) ci-dessus |
+| **Indexation terminée** avec « N en échec » | certaines photos n'ont pas pu être décrites | voir [Si une photo est en échec](indexation.md#si-une-photo-est-en-echec) |
 
-## Les mêmes images reviennent sur des requêtes sans rapport
+### Le bouton Indexer reste gris
 
-Oui, c'est une limite connue. Sur les 10 requêtes d'évaluation,
-`workbench_1.jpg` apparaît 6 fois et `desktop_0.jpg` 4 fois : ces images
-contiennent beaucoup de petits objets colorés, donc souvent un élément
-« assez proche ». Il n'y a pas de seuil de distance pour les filtrer.
+Une indexation est en cours, peut-être lancée depuis un autre onglet. Le
+compteur à côté du bouton montre où elle en est. Attendez la fin.
 
-## Deux indexations de la même image ne donnent pas le même nombre d'entrées
+### J'ai supprimé une photo du dossier, mais elle apparaît encore
 
-C'était le cas avant le réglage de la température : `market_0.jpg` avait
-donné 11 entrées au premier passage et 8 au second. Depuis, le VLM reçoit
-une température de 0 par défaut. Deux descriptions de `desktop_0.jpg` à
-température 0 sont sorties identiques, et différentes à température 1
-(`docs/essais/essai-9-temperature.md`, une seule image testée).
+Supprimer une photo du dossier `dataset` ne la retire pas de l'index : sa
+description y reste, et elle peut encore apparaître dans les résultats,
+sans aperçu. Pour repartir d'un index propre :
+
+1. arrêtez l'application (`docker compose down`) ;
+2. supprimez le dossier **`data/chroma`** dans le dossier de l'application
+   (sous Linux, il peut falloir les droits administrateur) ;
+3. relancez l'application (`docker compose up -d`) ;
+4. cliquez sur **Indexer** : toutes les photos sont préparées de nouveau,
+   ce qui prend du temps (environ une heure pour 30 photos).
+
+## Au lancement
+
+### La page <http://localhost:8080> ne s'affiche pas
+
+L'application n'est pas lancée. Sous Windows et macOS, vérifiez que
+**Docker Desktop** est ouvert, puis lancez `docker compose up -d` dans un
+terminal ouvert dans le dossier de l'application (voir
+[Arrêter et relancer](arreter.md)).
+
+### Le terminal affiche « Cannot connect to the Docker daemon » ou « error during connect »
+
+Docker n'est pas démarré. Ouvrez **Docker Desktop**, attendez qu'il soit
+prêt, puis relancez la commande.
+
+### Le terminal affiche « docker: command not found » ou « n'est pas reconnu »
+
+Docker n'est pas installé, ou le terminal a été ouvert avant
+l'installation. Suivez l'[étape 1 de l'installation](installation.md#etape-1-installer-docker),
+puis ouvrez un nouveau terminal.
+
+### Le terminal affiche « no configuration file provided »
+
+Le terminal n'est pas ouvert dans le dossier de l'application. Suivez
+l'[étape 3 de l'installation](installation.md#etape-3-ouvrir-un-terminal-dans-le-dossier).
+
+### Le terminal affiche « port is already allocated »
+
+Un autre programme utilise déjà l'adresse de l'application (port 8080 ou
+8000), souvent une ancienne copie de l'application encore lancée. Arrêtez
+cette autre copie avec `docker compose down` dans son dossier, puis
+relancez.
+
+### Le terminal affiche « permission denied » (Linux)
+
+Votre compte n'a pas le droit d'utiliser Docker. Ajoutez `sudo` devant la
+commande (par exemple `sudo docker compose up -d`) et tapez votre mot de
+passe.

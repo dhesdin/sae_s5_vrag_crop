@@ -1,87 +1,164 @@
-# Installation & lancement
+# 1. Installer l'application
 
-## Prérequis
+Cette page vous guide de zéro jusqu'à l'application ouverte dans votre
+navigateur. L'installation se fait **une seule fois**.
 
-- Python 3.10 ou plus récent (la CI tourne en 3.12).
-- `make` et `git`.
-- Pour lancer l'application complète (interface + API) : Docker et Docker
-  Compose (voir [Déploiement applicatif](../technique/deploiement.md)).
-- Pour les appels réels aux modèles : être sur le **réseau de l'IUT**, où
-  tourne le serveur Ollama. Hors IUT, un Ollama local fonctionne aussi à
-  condition d'avoir téléchargé les deux modèles.
-
-Les tests unitaires n'ont besoin ni du réseau ni d'Ollama : ils utilisent de
-faux modèles.
-
-## Installer
-
-```bash
-git clone https://github.com/dhesdin/sae_s5_vrag_crop.git
-cd sae_s5_vrag_crop
-make setup
-source .venv/bin/activate
+```mermaid
+flowchart LR
+    A["Étape 1<br/>Installer Docker"] --> B["Étape 2<br/>Télécharger<br/>l'application"]
+    B --> C["Étape 3<br/>Ouvrir un terminal<br/>dans le dossier"]
+    C --> D["Étape 4<br/>Lancer<br/>l'application"]
+    D --> E["Étape 5<br/>Ouvrir le<br/>navigateur"]
 ```
 
-`make setup` crée `.venv/` et installe le projet en mode éditable avec les
-dépendances de développement (`pip install -e .[dev]`).
+!!! tip "Le terminal, c'est quoi ?"
+    Deux étapes demandent de taper une commande dans un **terminal** : une
+    fenêtre où l'on écrit des instructions au lieu de cliquer. Il suffit de
+    copier la commande (bouton :material-content-copy: à droite du bloc
+    gris), de la coller dans le terminal, puis d'appuyer sur ++enter++.
 
-## Configurer l'accès à Ollama
+## Étape 1 : installer Docker
 
-La configuration est lue dans `src/v_crop_rag/config.py`, depuis des
-variables d'environnement ou un fichier `.env` à la racine :
+**Docker** est un logiciel gratuit qui installe et lance l'application à
+votre place, avec tout ce dont elle a besoin. Vous n'avez rien d'autre à
+installer.
+
+=== "Windows"
+
+    1. Téléchargez **Docker Desktop** sur
+       <https://docs.docker.com/desktop/setup/install/windows-install/>.
+    2. Lancez le fichier téléchargé et suivez l'assistant d'installation
+       (gardez les options proposées par défaut).
+    3. Redémarrez l'ordinateur si l'assistant le demande.
+    4. Ouvrez **Docker Desktop** depuis le menu Démarrer et attendez que
+       la fenêtre indique que Docker est prêt.
+
+=== "macOS"
+
+    1. Téléchargez **Docker Desktop** sur
+       <https://docs.docker.com/desktop/setup/install/mac-install/>, en
+       choisissant la version de votre processeur (Apple ou Intel).
+    2. Ouvrez le fichier `.dmg` et faites glisser Docker dans le dossier
+       **Applications**.
+    3. Ouvrez **Docker** depuis le dossier Applications et attendez que
+       l'icône de la baleine en haut de l'écran indique que Docker est prêt.
+
+=== "Linux"
+
+    Installez **Docker Engine** et le module **Compose** en suivant la page
+    de votre distribution sur <https://docs.docker.com/engine/install/>.
+    Sur Ubuntu, la documentation officielle donne les commandes à copier.
+
+!!! warning "Docker doit être ouvert"
+    Sous Windows et macOS, Docker Desktop doit être **ouvert** chaque fois
+    que vous utilisez l'application. S'il est fermé, les commandes de
+    cette page échouent.
+
+Pour vérifier que Docker est prêt, ouvrez un terminal (voir l'étape 3) et
+tapez :
 
 ```bash
-cp .env.example .env
+docker compose version
 ```
 
-| Variable | Rôle | Valeur par défaut |
-|---|---|---|
-| `VCROP_OLLAMA_URL` | Adresse du serveur Ollama | serveur de l'IUT |
-| `VCROP_VLM_MODEL` | Modèle de vision | `qwen3-vl:8b-instruct` |
-| `VCROP_EMBEDDING_MODEL` | Modèle d'embedding | `embeddinggemma:latest` |
-| `VCROP_VLM_TEMPERATURE` | Température du VLM, entre 0 et 1 (0 = même image, même description) | `0` |
+Une ligne du type `Docker Compose version v2…` doit s'afficher.
 
-!!! warning "Adresse factice dans `.env.example`"
-    `.env.example` contient `VCROP_OLLAMA_URL=http://10.X.X.X:XXXX`, une
-    adresse à remplacer. Copié tel quel, le fichier rend Ollama injoignable.
-    Mettez la vraie adresse, ou supprimez la ligne pour garder la valeur
-    par défaut de `config.py` (le serveur de l'IUT).
+## Étape 2 : télécharger l'application
 
-!!! warning "Changer de modèle d'embedding"
-    Les vecteurs de deux modèles différents ne sont pas comparables. Si
-    `VCROP_EMBEDDING_MODEL` change, il faut supprimer l'index et tout
-    réindexer.
+=== "Sans connaissance technique (fichier ZIP)"
 
-Pour un Ollama local :
+    1. Ouvrez la page du projet :
+       <https://github.com/dhesdin/sae_s5_vrag_crop>.
+    2. Cliquez sur le bouton vert **Code**, puis sur **Download ZIP**.
+    3. Ouvrez le fichier téléchargé et **extrayez** son contenu (clic droit,
+       puis « Extraire tout » sous Windows ; double-clic sous macOS).
+    4. Vous obtenez un dossier nommé `sae_s5_vrag_crop-main`. Placez-le où
+       vous voulez, par exemple dans vos Documents.
+
+=== "Avec git"
+
+    ```bash
+    git clone https://github.com/dhesdin/sae_s5_vrag_crop.git
+    ```
+
+    Le dossier s'appelle alors `sae_s5_vrag_crop`.
+
+Le dossier contient déjà **30 photos d'exemple** (dans le sous-dossier
+`dataset`) pour essayer l'application tout de suite.
+
+## Étape 3 : ouvrir un terminal dans le dossier
+
+Le terminal doit être ouvert **dans le dossier de l'application**.
+
+=== "Windows"
+
+    Dans l'Explorateur de fichiers, faites un clic droit sur le dossier de
+    l'application, puis **Ouvrir dans le Terminal**.
+
+=== "macOS"
+
+    Dans le Finder, faites un clic droit (ou ++ctrl++ + clic) sur le
+    dossier de l'application, puis **Services** et **Nouveau terminal au
+    dossier**.
+
+=== "Linux"
+
+    Dans le gestionnaire de fichiers, ouvrez le dossier de l'application,
+    faites un clic droit dans une zone vide, puis **Ouvrir dans un
+    terminal**.
+
+## Étape 4 : lancer l'application
+
+Dans le terminal, copiez et lancez cette commande :
 
 ```bash
-ollama pull qwen3-vl:8b-instruct
-ollama pull embeddinggemma:latest
-# puis dans .env : VCROP_OLLAMA_URL=http://localhost:11434
+docker compose up --build -d
 ```
 
-!!! warning "`localhost` et Docker"
-    `localhost` convient aux scripts lancés sur votre machine. Le backend
-    lancé par Docker Compose reçoit lui aussi cette valeur, mais dans un
-    conteneur `localhost` désigne le conteneur lui-même : la recherche
-    répond alors « Serveur Ollama injoignable ». Voir
-    [FAQ](faq.md#serveur-ollama-injoignable-dans-linterface-web).
+La **première fois**, Docker télécharge et prépare tout ce qu'il faut :
+cela prend plusieurs minutes et beaucoup de lignes défilent. C'est normal.
+Les fois suivantes, ce sera beaucoup plus rapide.
 
-## Vérifier que tout marche
+C'est terminé quand le terminal vous rend la main et affiche deux lignes qui
+se terminent par `Started` (le début du nom dépend du nom de votre
+dossier) :
 
-```bash
-make test                        # 176 tests, sans réseau
-python scripts/manual_vlm_test.py   # un appel réel au VLM (réseau IUT)
+```text
+ Container sae_s5_vrag_crop-backend-1 Started
+ Container sae_s5_vrag_crop-frontend-1 Started
 ```
 
-## Commandes utiles
+!!! note "Deux morceaux qui travaillent ensemble"
+    L'application est composée de deux parties lancées ensemble par
+    Docker : l'**interface** (ce que vous voyez dans le navigateur) et le
+    **moteur** (qui fait les recherches et parle à l'intelligence
+    artificielle). Vous n'avez pas à vous en occuper.
 
-| Commande | Effet |
-|---|---|
-| `make test` | Tests unitaires (`pytest tests/ -q`) |
-| `make lint` | `ruff check` puis `ruff format --check` |
-| `make format` | Reformate le code avec Ruff |
-| `make clean` | Supprime les caches Python, pytest et Ruff |
+## Étape 5 : ouvrir l'application
 
-Pour la suite : [indexer le dataset](indexation.md), puis
-[lancer une recherche](recherche.md) depuis l'interface web ou depuis Python.
+Ouvrez votre navigateur et allez à l'adresse :
+
+**<http://localhost:8080>**
+
+Vous devez voir cet écran :
+
+![Écran d'accueil d'Aspect](../images/01-accueil.png){ .capture }
+
+`localhost` veut dire « cet ordinateur » : l'application tourne chez vous,
+pas sur Internet. Pensez à ajouter cette adresse à vos favoris.
+
+## Et maintenant ?
+
+L'application est installée. Avant la première recherche, il faut
+**préparer les images** une fois (étape 3 du parcours). Commencez par
+[découvrir l'écran](interface.md), puis passez à
+[Préparer les images](indexation.md).
+
+!!! info "Hors du réseau de l'IUT"
+    L'application a besoin du serveur d'intelligence artificielle de l'IUT,
+    joignable uniquement depuis le réseau de l'IUT. Elle se lance chez vous,
+    mais la préparation des images et la recherche affichent alors une
+    erreur (voir [Que faire si…](faq.md#serveur-ollama-injoignable-reseau-iut-requis)). Faire
+    tourner l'IA sur votre propre ordinateur est possible mais demande une
+    configuration technique, décrite dans la
+    [documentation technique](../technique/utilisation-developpeur.md#configuration).
