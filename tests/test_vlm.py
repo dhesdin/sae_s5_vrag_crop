@@ -101,3 +101,26 @@ def test_temperature_must_be_between_0_and_1(temperature):
 
     with pytest.raises(ValueError):
         OllamaVLM(client=client, model="qwen3-vl:instruct", temperature=temperature)
+
+
+# the schema is sent to Ollama as "format" to constrain the answer (structured output)
+@pytest.mark.asyncio
+async def test_generate_sends_output_schema_as_format():
+    client = create_autospec(OllamaWrapper, instance=True)
+    client.generate_with_image.return_value = OllamaGenerateResult(response="{}")
+    schema = {"type": "object", "properties": {"main_subject": {"type": "string"}}}
+    vlm = OllamaVLM(client=client, model="qwen3-vl:instruct", output_schema=schema)
+    image = Path("image.jpg")
+
+    await vlm.generate(prompt="Décris cette image", image=image)
+
+    client.generate_with_image.assert_awaited_once_with(
+        model="qwen3-vl:instruct", prompt="Décris cette image", image=image, options={"temperature": 0.0}, format=schema
+    )
+
+
+def test_output_schema_must_be_dict():
+    client = create_autospec(OllamaWrapper, instance=True)
+
+    with pytest.raises(TypeError):
+        OllamaVLM(client=client, model="qwen3-vl:instruct", output_schema="json")

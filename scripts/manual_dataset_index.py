@@ -8,6 +8,7 @@ from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaWrapper
 from v_crop_rag.ollama_client.vlm import OllamaVLM
 from v_crop_rag.service.core import index_dataset
 from v_crop_rag.service.dataset_loader import list_dataset_images
+from v_crop_rag.service.schemas import ImageDescription
 from v_crop_rag.storage.chroma import ChromaVectorIndex
 from v_crop_rag.service.search_service import CHROMA_PATH, COLLECTION_NAME
 
@@ -35,7 +36,8 @@ async def main() -> None:
     images = list_dataset_images(Path("dataset"))
 
     # call models
-    vlm = OllamaVLM(client=client, model=VLM_MODEL, temperature=VLM_TEMPERATURE)
+    # the VLM answer is constrained to the ImageDescription JSON schema (structured output)
+    vlm = OllamaVLM(client=client, model=VLM_MODEL, temperature=VLM_TEMPERATURE, output_schema=ImageDescription.model_json_schema())
     embedding = OllamaEmbedding(client=client, model=EMBEDDING_MODEL)
     index = ChromaVectorIndex(path=CHROMA_PATH, collection_name=COLLECTION_NAME)
 

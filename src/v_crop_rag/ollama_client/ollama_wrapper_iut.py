@@ -325,6 +325,7 @@ class OllamaWrapper:
         image_mime_hint: Optional[str] = None,
         system: Optional[str] = None,
         options: Optional[Mapping[str, Any]] = None,
+        format: Optional[Union[str, Mapping[str, Any]]] = None,
     ) -> OllamaGenerateResult:
         """
         Appelle POST /api/generate avec une image (multimodal).
@@ -337,6 +338,7 @@ class OllamaWrapper:
             image_mime_hint: non requis par Ollama, mais utile si tu veux tracer/enseigner
             system: message système optionnel
             options: options de génération
+            format: "json" ou un JSON schema qui contraint la réponse (structured output)
 
         Returns:
             OllamaGenerateResult
@@ -368,6 +370,10 @@ class OllamaWrapper:
         # Ajoute les options avancées si fournies.
         if options is not None:
             body["options"] = dict(options)
+
+        # Contraint la sortie au JSON schema fourni (structured output).
+        if format is not None:
+            body["format"] = format
 
         # (Optionnel) on peut conserver un hint MIME à des fins de debug, sans l'envoyer.
         _ = image_mime_hint  # Evite un "unused var" si tu montres aux étudiants
