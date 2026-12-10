@@ -6,6 +6,7 @@ from tests.test_core import DownVLM, FakeEmbedding, FakeIndex, FakeVLM, build_de
 from v_crop_rag.config import VLM_TEMPERATURE
 from v_crop_rag.service import indexing_service
 from v_crop_rag.service.indexing_service import INDEXING_TIMEOUT_S, IndexingAlreadyRunningError, IndexingState, run_indexing
+from v_crop_rag.service.schemas import ImageDescription
 
 
 # a fresh state is case 1 of the contract: never started
@@ -127,6 +128,7 @@ def test_build_indexing_dependencies_uses_config(monkeypatch, tmp_path):
 
     assert vlm.temperature == VLM_TEMPERATURE
     assert vlm._client._timeout_s == INDEXING_TIMEOUT_S
+    assert vlm._output_schema == ImageDescription.model_json_schema()
 
 
 @pytest.fixture

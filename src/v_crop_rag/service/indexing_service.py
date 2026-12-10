@@ -11,6 +11,7 @@ from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaConnectionError, O
 from v_crop_rag.ollama_client.vlm import OllamaVLM
 from v_crop_rag.service.core import index_dataset
 from v_crop_rag.service.dataset_loader import list_dataset_images
+from v_crop_rag.service.schemas import ImageDescription
 from v_crop_rag.service.search_service import CHROMA_PATH, COLLECTION_NAME
 from v_crop_rag.storage.base import BaseVectorIndex
 from v_crop_rag.storage.chroma import ChromaVectorIndex
@@ -80,7 +81,7 @@ async def run_indexing(
 def build_indexing_dependencies() -> tuple[OllamaVLM, OllamaEmbedding, ChromaVectorIndex]:
     """Build the real models and index used for indexing, from the configuration (.env)."""
     client = OllamaWrapper(base_url=OLLAMA_URL, timeout_s=INDEXING_TIMEOUT_S)
-    vlm = OllamaVLM(client=client, model=VLM_MODEL, temperature=VLM_TEMPERATURE)
+    vlm = OllamaVLM(client=client, model=VLM_MODEL, temperature=VLM_TEMPERATURE, output_schema=ImageDescription.model_json_schema())
     embedding = OllamaEmbedding(client=client, model=EMBEDDING_MODEL)
     index = ChromaVectorIndex(path=CHROMA_PATH, collection_name=COLLECTION_NAME)
     return vlm, embedding, index
