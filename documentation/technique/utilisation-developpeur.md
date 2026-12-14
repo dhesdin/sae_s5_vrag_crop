@@ -10,15 +10,30 @@ Prérequis : Python 3.10 ou plus récent (la CI tourne en 3.12), `make` et
 `git`. Les tests unitaires n'ont besoin ni du réseau ni d'Ollama : ils
 utilisent de faux modèles.
 
-```bash
-git clone https://github.com/dhesdin/sae_s5_vrag_crop.git
-cd sae_s5_vrag_crop
-make setup
-source .venv/bin/activate
-```
+=== "Linux / macOS / WSL2"
 
-`make setup` crée `.venv/` et installe le projet en mode éditable avec les
-dépendances de développement (`pip install -e .[dev]`).
+    ```bash
+    git clone https://github.com/dhesdin/sae_s5_vrag_crop.git
+    cd sae_s5_vrag_crop
+    make setup
+    source .venv/bin/activate
+    ```
+
+=== "Windows (PowerShell)"
+
+    ```powershell
+    git clone https://github.com/dhesdin/sae_s5_vrag_crop.git
+    cd sae_s5_vrag_crop
+    py -3.12 -m venv .venv
+    .\.venv\Scripts\python -m pip install --upgrade pip
+    .\.venv\Scripts\python -m pip install -e ".[dev]"
+    .\.venv\Scripts\Activate.ps1
+    ```
+
+Les deux créent `.venv/` et installent le projet en mode éditable avec les
+dépendances de développement. Le `Makefile` ne fonctionne pas sous Windows :
+y lancer directement `python -m pytest tests/ -q`, `ruff check .` et
+`ruff format .`, venv activé.
 
 | Commande | Effet |
 |---|---|
@@ -49,7 +64,8 @@ variables d'environnement ou un fichier `.env` à la racine
     `VCROP_EMBEDDING_MODEL` change, il faut supprimer l'index et tout
     réindexer.
 
-Pour un Ollama local :
+Pour un Ollama local (version 0.12.7 ou plus récente, environ 7 Go de
+modèles, GPU conseillé) :
 
 ```bash
 ollama pull qwen3-vl:8b-instruct
@@ -215,3 +231,20 @@ l'information n'est pas déterminable. En pratique, le VLM renseigne rarement
 la boîte (un objet sur neuf sur `market_0.jpg`) ; elle n'entre pas dans la
 recherche. Le détail de ce qui est stocké est sur la page
 [Stockage vectoriel](stockage.md).
+
+## Dépannage
+
+Les messages affichés par l'interface sont traités dans
+[Que faire si…](../utilisateur/faq.md).
+
+| Symptôme | Solution |
+|---|---|
+| `make` non reconnu ou en erreur sous Windows | Utiliser les commandes PowerShell ci-dessus |
+| `Activate.ps1` refusé par PowerShell | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`, valable pour ce terminal |
+| `python` ouvre le Microsoft Store (Windows) | Utiliser `py -3.12`, ou activer le venv |
+| `ensurepip is not available` (Linux) | `sudo apt install python3-venv` |
+| `manual_vlm_test.py` dépasse le délai au premier appel | Relancer : le modèle n'était pas encore chargé |
+| Ollama injoignable après `cp .env.example .env` | Remplacer l'adresse factice, ou supprimer la ligne `VCROP_OLLAMA_URL` |
+| `permission denied` sur Docker (Linux) | `sudo usermod -aG docker $USER`, puis rouvrir la session |
+| `port is already allocated` | Libérer le port 8000 ou 8080 (`docker compose down` dans l'autre copie) |
+| `data/` non modifiable hors Docker (Linux) | Dossier créé par le conteneur : `sudo chown -R $USER data` |

@@ -54,6 +54,25 @@ backend utilise la valeur par défaut de `config.py`, le serveur de l'IUT.
     serveur de l'IUT. Après toute modification de `.env`, recréez le
     conteneur : `docker compose up -d --force-recreate backend`.
 
+Pour utiliser un Ollama installé sur la machine qui fait tourner Docker :
+
+| Docker | `VCROP_OLLAMA_URL` |
+|---|---|
+| Docker Desktop (Windows, macOS) | `http://host.docker.internal:11434` |
+| Docker Engine (Linux) | `http://172.17.0.1:11434` |
+
+Sous Linux, Ollama doit aussi accepter les connexions des conteneurs. Lancer
+`sudo systemctl edit ollama`, ajouter ces lignes, puis
+`sudo systemctl restart ollama` :
+
+```ini
+[Service]
+Environment="OLLAMA_HOST=0.0.0.0"
+```
+
+Ollama devient alors joignable depuis le réseau local : à éviter sur un
+réseau public.
+
 ## Adresse de l'API vue par l'interface
 
 L'interface appelle l'API à l'adresse fixée au build par `VITE_API_URL`,
