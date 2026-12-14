@@ -5,7 +5,12 @@ from chromadb.api.types import validate_metadata
 
 from v_crop_rag.config import ELEMENTS_PER_IMAGE
 from v_crop_rag.ollama_client.base import BaseEmbedding, BaseVLM
-from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaConnectionError
+from v_crop_rag.ollama_client.ollama_wrapper_iut import (
+    OllamaConnectionError,
+    OllamaHTTPError,
+    OllamaModelNotFoundError,
+    OllamaTimeoutError,
+)
 from v_crop_rag.service.core import index_dataset, index_image, search_image
 from v_crop_rag.service.parsing import VLMResponseParsingError
 from v_crop_rag.service.schemas import BoundingBox, DetectedObject, ImageDescription
@@ -360,6 +365,52 @@ async def test_index_dataset_continues_after_bad_answer():
 async def test_index_dataset_stops_on_connection_error():
     with pytest.raises(OllamaConnectionError):
         await index_dataset([Path("a.jpg")], DownVLM(), FakeEmbedding(), FakeIndex())
+
+
+class FailingVLM(FakeVLM):
+    """Fake VLM: raises the given error for the images named in fail_on, answers normally for the others."""
+
+    def __init__(self, error, fail_on):
+        super().__init__(build_description_json())
+        self.error = error
+        self.fail_on = fail_on
+
+    async def generate(self, prompt, image):
+        if Path(image).name in self.fail_on:
+            raise self.error
+        return await super().generate(prompt, image)
+
+
+# a too slow image is skipped, the next one is still indexed
+@pytest.mark.asyncio
+async def test_index_dataset_skips_image_on_timeout():
+    vlm = FailingVLM(OllamaTimeoutError("no answer in 300 s"), fail_on={"a.jpg"})
+
+    result = await index_dataset([Path("a.jpg"), Path("b.jpg")], vlm, FakeEmbedding(), FakeIndex())
+
+    assert result["indexed"] == ["b.jpg"]
+    assert result["failed"] == [("a.jpg", "no answer in 300 s")]
+
+
+# an Ollama error on one image (e.g. 500, out of memory) is skipped, the next one is still indexed
+@pytest.mark.asyncio
+async def test_index_dataset_skips_image_on_ollama_http_error():
+    vlm = FailingVLM(OllamaHTTPError(500, "model requires more system memory"), fail_on={"a.jpg"})
+
+    result = await index_dataset([Path("a.jpg"), Path("b.jpg")], vlm, FakeEmbedding(), FakeIndex())
+
+    assert result["indexed"] == ["b.jpg"]
+    assert [name for name, reason in result["failed"]] == ["a.jpg"]
+    assert "500" in result["failed"][0][1]
+
+
+# a missing model would fail every image the same way: it stops the whole run
+@pytest.mark.asyncio
+async def test_index_dataset_stops_on_model_not_found():
+    vlm = FailingVLM(OllamaModelNotFoundError(404, "model 'x' not found"), fail_on={"a.jpg", "b.jpg"})
+
+    with pytest.raises(OllamaModelNotFoundError):
+        await index_dataset([Path("a.jpg"), Path("b.jpg")], vlm, FakeEmbedding(), FakeIndex())
 
 
 # records (indexed, skipped, failed) counts each time index_dataset reports progress

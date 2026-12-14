@@ -5,6 +5,7 @@ from pathlib import Path
 
 from v_crop_rag.config import ELEMENTS_PER_IMAGE, MAX_QUERY_LENGTH
 from v_crop_rag.ollama_client.base import BaseEmbedding, BaseVLM
+from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaHTTPError, OllamaModelNotFoundError, OllamaTimeoutError
 from v_crop_rag.service.parsing import VLMResponseParsingError, parse_vlm_response
 from v_crop_rag.service.prompts import build_extraction_prompt
 from v_crop_rag.service.utils import bbox_to_metadata, image_to_metadata, object_to_text
@@ -126,8 +127,8 @@ async def index_dataset(
         partial result, same keys as the returned dict. Not called for an image interrupted by an error.
 
     Raises:
-        VLMResponseParsingError: If the VLM response cannot be parsed correctly.
-        ValueError: If there is an issue with the input data or embedding process.
+        OllamaConnectionError: If the Ollama server cannot be reached (stops the run).
+        OllamaModelNotFoundError: If the model is not installed on the server (stops the run).
     Returns:
         dict: A dictionary containing two keys:
             "indexed": list of names of successfully indexed images.
@@ -152,7 +153,11 @@ async def index_dataset(
             indexed.append(image_path.name)
             print(image_path.name, "indexed in", time.perf_counter() - start, "seconds")
 
-        except (VLMResponseParsingError, ValueError) as e:
+        except OllamaModelNotFoundError:
+            # a missing model fails every image the same way: stop the run, like a connection error
+            raise
+        except (VLMResponseParsingError, ValueError, OllamaTimeoutError, OllamaHTTPError) as e:
+            # this image only: bad answer, too slow, or Ollama error on it (e.g. out of memory)
             e_truncate = str(e)[:200]
             failed.append((image_path.name, e_truncate))  # 200 for truncating long error messages
             print(image_path.name, "FAILED", e_truncate)

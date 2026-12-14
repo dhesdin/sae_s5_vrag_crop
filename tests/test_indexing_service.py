@@ -2,8 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_core import DownVLM, FakeEmbedding, FakeIndex, FakeVLM, build_description_json
+from tests.test_core import DownVLM, FailingVLM, FakeEmbedding, FakeIndex, FakeVLM, build_description_json
 from v_crop_rag.config import VLM_TEMPERATURE
+from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaModelNotFoundError
 from v_crop_rag.service import indexing_service
 from v_crop_rag.service.indexing_service import INDEXING_TIMEOUT_S, IndexingAlreadyRunningError, IndexingState, run_indexing
 from v_crop_rag.service.schemas import ImageDescription
@@ -107,6 +108,18 @@ async def test_run_indexing_ollama_down_ends_error():
     assert state.status == "error"
     assert state.error == "Serveur Ollama injoignable"
     assert state.done == 0
+
+
+# a missing model stops the run with a message that names the problem
+@pytest.mark.asyncio
+async def test_run_indexing_model_not_found_ends_error():
+    state = IndexingState()
+    vlm = FailingVLM(OllamaModelNotFoundError(404, "model 'x' not found"), fail_on={"a.jpg", "b.jpg"})
+
+    await run_indexing(state, IMAGES, vlm, FakeEmbedding(), FakeIndex())
+
+    assert state.status == "error"
+    assert state.error == "Modèle introuvable sur le serveur Ollama : model 'x' not found"
 
 
 # any other error is stored too, so the state never stays "running"
