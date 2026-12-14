@@ -21,7 +21,24 @@ class OllamaError(RuntimeError):
 
 
 class OllamaConnectionError(OllamaError):
-    """Erreur de connexion au serveur Ollama."""
+    """Le serveur Ollama est injoignable (connexion refusée, hôte inaccessible)."""
+
+
+class OllamaTimeoutError(OllamaError):
+    """Le serveur Ollama a accepté la requête mais n'a pas répondu dans le délai (timeout_s)."""
+
+
+class OllamaHTTPError(OllamaError):
+    """Le serveur Ollama a répondu avec un code d'erreur HTTP (4xx ou 5xx)."""
+
+    def __init__(self, status_code: int, message: str) -> None:
+        super().__init__(f"Ollama returned HTTP {status_code}: {message}")
+        self.status_code = status_code
+        self.message = message
+
+
+class OllamaModelNotFoundError(OllamaHTTPError):
+    """Le modèle demandé n'est pas installé sur le serveur Ollama (HTTP 404)."""
 
 
 class OllamaResponseError(OllamaError):
@@ -30,6 +47,17 @@ class OllamaResponseError(OllamaError):
 
 class OllamaServerStartError(OllamaError):
     """Erreur lorsque le serveur Ollama ne démarre pas correctement."""
+
+
+def _ollama_error_message(response: httpx.Response) -> str:
+    """Return the "error" field of an Ollama error body, or the start of the raw text."""
+    try:
+        payload = response.json()
+    except ValueError:
+        return response.text[:200]
+    if isinstance(payload, dict) and isinstance(payload.get("error"), str):
+        return payload["error"]
+    return response.text[:200]
 
 
 # ------------------------------
@@ -466,10 +494,20 @@ class OllamaWrapper:
             response.raise_for_status()
 
         except httpx.HTTPStatusError as e:
-            # Typiquement : connection refused, host unreachable, timeout, etc.
-            raise OllamaConnectionError(f"Ollama returned HTTP {e.response.status_code} for {url}: {e.response.text[:200]!r}") from e
-        except httpx.RequestError as e:
+            # Ollama answered, but with an error code: keep its status and its own message
+            message = _ollama_error_message(e.response)
+            if e.response.status_code == 404:
+                raise OllamaModelNotFoundError(404, message) from e
+            raise OllamaHTTPError(e.response.status_code, message) from e
+        except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+            # nobody answered: connection refused, or unreachable host (e.g. outside the IUT network)
             raise OllamaConnectionError(f"Impossible de joindre Ollama à {url}: {e}") from e
+        except httpx.TimeoutException as e:
+            # connected, but the answer did not come in time (read, write or pool timeout)
+            raise OllamaTimeoutError(f"Ollama n'a pas répondu en {self._timeout_s} s à {url}") from e
+        except httpx.RequestError as e:
+            # any other network failure (connection closed during the request, etc.)
+            raise OllamaConnectionError(f"Erreur réseau avec Ollama à {url}: {e}") from e
 
         # Parse JSON.
         try:
