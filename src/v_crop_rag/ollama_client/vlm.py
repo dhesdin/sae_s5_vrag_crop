@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from v_crop_rag.ollama_client.base import BaseVLM
+from v_crop_rag.ollama_client.base import BaseVLM, GenerationMetrics
 from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaWrapper
 
 
@@ -34,7 +34,7 @@ class OllamaVLM(BaseVLM):
         """Temperature sent to Ollama with each generation (read only)."""
         return self._temperature
 
-    async def generate(self, prompt: str, image: str | Path | bytes) -> str:
+    async def generate_with_metrics(self, prompt: str, image: str | Path | bytes) -> tuple[str, GenerationMetrics]:
         if not isinstance(prompt, str):
             raise TypeError("prompt must be a string")
 
@@ -53,4 +53,13 @@ class OllamaVLM(BaseVLM):
             options={"temperature": self._temperature},
             **extra,
         )
-        return result.response
+        metrics = GenerationMetrics(
+            duration_s=None if result.total_duration is None else result.total_duration / 1_000_000_000,
+            generated_tokens=result.eval_count,
+            tokens_per_second=result.tokens_per_second,
+        )
+        return result.response, metrics
+
+    async def generate(self, prompt: str, image: str | Path | bytes) -> str:
+        text, _ = await self.generate_with_metrics(prompt=prompt, image=image)
+        return text
