@@ -2,10 +2,28 @@ import { useMessagesStore } from '../stores/messages.store'
 import type { SearchResult } from '@/models/ChatMessage'
 import { API_URL } from './api'
 
+// Our own wording for the known statuses, clearer than the backend detail
 const ERRORS_BY_STATUS: Record<number, string> = {
   503: 'Serveur Ollama injoignable (réseau IUT requis)',
+  504: 'Le serveur Ollama met trop de temps à répondre, réessayer',
   500: "Index de recherche absent (lancer l'indexation)",
   422: 'Requête invalide',
+}
+
+// FastAPI puts the reason of an HTTPException in "detail" (a string). Its own validation
+// errors (422) put a list there, and a proxy may answer HTML: both give null here.
+async function readDetail(response: Response): Promise<string | null> {
+  try {
+    const body = await response.json()
+    return typeof body.detail === 'string' ? body.detail : null
+  } catch {
+    return null
+  }
+}
+
+async function errorMessage(response: Response): Promise<string> {
+  const detail = await readDetail(response)
+  return ERRORS_BY_STATUS[response.status] ?? detail ?? `Erreur du serveur (502) ${response.status}`
 }
 
 // Unique ids even when two messages are added in the same millisecond
@@ -33,7 +51,7 @@ export async function sendMessage(message: string): Promise<void> {
     })
 
     if (!response.ok) {
-      const error = ERRORS_BY_STATUS[response.status] ?? `Erreur du serveur (${response.status})`
+      const error = await errorMessage(response)
       messagesStore.addMessage({ id: newId(), sender: '1', content: '', time: now(), error })
       return
     }

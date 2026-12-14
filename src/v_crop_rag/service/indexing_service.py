@@ -7,7 +7,7 @@ from pathlib import Path
 from v_crop_rag.config import EMBEDDING_MODEL, OLLAMA_URL, VLM_MODEL, VLM_TEMPERATURE
 from v_crop_rag.ollama_client.base import BaseEmbedding, BaseVLM
 from v_crop_rag.ollama_client.embedding import OllamaEmbedding
-from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaConnectionError, OllamaWrapper
+from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaConnectionError, OllamaModelNotFoundError, OllamaWrapper
 from v_crop_rag.ollama_client.vlm import OllamaVLM
 from v_crop_rag.service.core import index_dataset
 from v_crop_rag.service.dataset_loader import list_dataset_images
@@ -69,6 +69,10 @@ async def run_indexing(
     except OllamaConnectionError:
         state.status = "error"
         state.error = "Serveur Ollama injoignable"
+        return
+    except OllamaModelNotFoundError as e:
+        state.status = "error"
+        state.error = f"Modèle introuvable sur le serveur Ollama : {e.message}"
         return
     except Exception as e:  # background task: the error must end up in the state, not be lost
         state.status = "error"

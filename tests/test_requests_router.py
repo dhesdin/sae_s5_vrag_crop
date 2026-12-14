@@ -3,7 +3,13 @@ from fastapi.testclient import TestClient
 
 from backend.app import App
 from backend.routers import requestsRouter
-from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaConnectionError
+from v_crop_rag.ollama_client.ollama_wrapper_iut import (
+    OllamaConnectionError,
+    OllamaHTTPError,
+    OllamaModelNotFoundError,
+    OllamaResponseError,
+    OllamaTimeoutError,
+)
 
 RESULTS = [
     {"image": "market_0.jpg", "distance": 0.531, "similarity": 0.734, "matched": "ananas jaune dans un bac"},
@@ -68,6 +74,10 @@ def test_search_k_defaults_to_5(monkeypatch, client):
         (ValueError("query is blank"), 422),
         (OllamaConnectionError("unreachable"), 503),
         (FileNotFoundError("data/chroma not found"), 500),
+        (OllamaTimeoutError("no answer in 10 s"), 504),
+        (OllamaModelNotFoundError(404, "model 'x' not found"), 502),
+        (OllamaHTTPError(500, "model requires more system memory"), 502),
+        (OllamaResponseError("not json"), 502),
     ],
 )
 def test_search_converts_service_errors(monkeypatch, client, error, status):
@@ -76,6 +86,25 @@ def test_search_converts_service_errors(monkeypatch, client, error, status):
     response = client.post("/requests/", json={"query": "un ananas"})
 
     assert response.status_code == status
+
+
+# the demo case of the subject: Ollama answers 500, the user sees why
+def test_search_ollama_500_returns_502_with_ollama_message(monkeypatch, client):
+    _patch_search(monkeypatch, _raising(OllamaHTTPError(500, "model requires more system memory")))
+
+    response = client.post("/requests/", json={"query": "un ananas"})
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": "Erreur du serveur Ollama (HTTP 500) : model requires more system memory"}
+
+
+# a missing model is told apart from a generic Ollama error, though both are 502
+def test_search_model_not_found_names_the_problem(monkeypatch, client):
+    _patch_search(monkeypatch, _raising(OllamaModelNotFoundError(404, "model 'x' not found")))
+
+    response = client.post("/requests/", json={"query": "un ananas"})
+
+    assert response.json() == {"detail": "Modèle introuvable sur le serveur Ollama : model 'x' not found"}
 
 
 @pytest.mark.parametrize("payload", [{"query": "un ananas", "k": 0}, {"k": 3}, {"query": "un ananas", "k": "abc"}])
