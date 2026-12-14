@@ -98,6 +98,14 @@ class OllamaGenerateResult:
     load_duration: Optional[int] = None
     prompt_eval_count: Optional[int] = None
     eval_count: Optional[int] = None
+    eval_duration: Optional[int] = None  # ns : temps passé à générer les tokens de la réponse
+
+    @property
+    def tokens_per_second(self) -> Optional[float]:
+        """Calcule le nombre de tokens générés par seconde, si possible."""
+        if self.eval_count is not None and self.eval_duration is not None and self.eval_duration != 0:
+            return self.eval_count / (self.eval_duration / 1_000_000_000)  # convert ns to s
+        return None
 
 
 # ------------------------------
@@ -342,6 +350,7 @@ class OllamaWrapper:
             load_duration=payload.get("load_duration") if isinstance(payload.get("load_duration"), int) else None,
             prompt_eval_count=payload.get("prompt_eval_count") if isinstance(payload.get("prompt_eval_count"), int) else None,
             eval_count=payload.get("eval_count") if isinstance(payload.get("eval_count"), int) else None,
+            eval_duration=payload.get("eval_duration") if isinstance(payload.get("eval_duration"), int) else None,
         )
 
     async def generate_with_image(
@@ -420,6 +429,7 @@ class OllamaWrapper:
             load_duration=payload.get("load_duration") if isinstance(payload.get("load_duration"), int) else None,
             prompt_eval_count=payload.get("prompt_eval_count") if isinstance(payload.get("prompt_eval_count"), int) else None,
             eval_count=payload.get("eval_count") if isinstance(payload.get("eval_count"), int) else None,
+            eval_duration=payload.get("eval_duration") if isinstance(payload.get("eval_duration"), int) else None,
         )
 
     # --------------------------

@@ -3,6 +3,7 @@ import pytest
 
 from v_crop_rag.ollama_client.ollama_wrapper_iut import (
     OllamaConnectionError,
+    OllamaGenerateResult,
     OllamaHTTPError,
     OllamaModelNotFoundError,
     OllamaTimeoutError,
@@ -84,3 +85,24 @@ async def test_http_error_without_json_body_keeps_raw_text(monkeypatch):
         await client.embed(model="embeddinggemma", text="un vélo")
 
     assert exc_info.value.message == "Bad Gateway"
+
+
+@pytest.mark.asyncio
+async def test_generate_with_image_keeps_generation_metrics(monkeypatch):
+    payload = {"response": "{}", "eval_count": 120, "eval_duration": 4_000_000_000, "total_duration": 6_500_000_000}
+    patch_request(monkeypatch, json=payload)
+    client = OllamaWrapper(base_url=URL)
+
+    result = await client.generate_with_image(model="qwen3-vl", prompt="Décris cette image", image=b"fake image")
+
+    assert result.eval_count == 120
+    assert result.eval_duration == 4_000_000_000
+    assert result.tokens_per_second == 30.0
+
+
+# a missing measure, or a zero duration, must not crash (ZeroDivisionError) nor show a fake speed
+@pytest.mark.parametrize("eval_count, eval_duration", [(None, 4_000_000_000), (120, None), (120, 0)])
+def test_tokens_per_second_is_none_without_usable_metrics(eval_count, eval_duration):
+    result = OllamaGenerateResult(response="{}", eval_count=eval_count, eval_duration=eval_duration)
+
+    assert result.tokens_per_second is None
