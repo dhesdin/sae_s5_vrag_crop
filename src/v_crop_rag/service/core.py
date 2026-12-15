@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 
-from v_crop_rag.config import ELEMENTS_PER_IMAGE, MAX_QUERY_LENGTH
+from v_crop_rag.config import ELEMENTS_PER_IMAGE, LABEL_BONUS, MAX_QUERY_LENGTH
 from v_crop_rag.ollama_client.base import BaseEmbedding, BaseVLM, GenerationMetrics
 from v_crop_rag.ollama_client.ollama_wrapper_iut import (
     OllamaHTTPError,
@@ -16,9 +16,6 @@ from v_crop_rag.service.parsing import VLMResponseParsingError, parse_vlm_respon
 from v_crop_rag.service.prompts import build_extraction_prompt
 from v_crop_rag.service.utils import bbox_to_metadata, image_to_metadata, object_to_text
 from v_crop_rag.storage.base import BaseVectorIndex
-
-# distance removed from an element whose label is named in the query (arbitrary value, not tuned)
-LABEL_BONUS = 0.1
 
 
 # helper for existing ids
