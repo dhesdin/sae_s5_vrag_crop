@@ -4,7 +4,7 @@ import time
 from math import sqrt
 from pathlib import Path
 
-from v_crop_rag.config import OLLAMA_URL
+from v_crop_rag.config import EMBEDDING_MODEL, INDEXING_TIMEOUT_S, OLLAMA_URL, VLM_MODEL
 from v_crop_rag.ollama_client.embedding import OllamaEmbedding
 from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaWrapper
 from v_crop_rag.ollama_client.vlm import OllamaVLM
@@ -17,14 +17,12 @@ IMAGE_PATH = Path("dataset/market_0.jpg")
 # temp folder to avoid persisting the chroma index permanently
 CHROMA_PATH_TEMP = Path(tempfile.mkdtemp())
 COLLECTION_NAME = "crop_embeddings"
-EMBEDDING_MODEL = "embeddinggemma:latest"
-VLM_MODEL = "qwen3-vl:8b-instruct"
 SHORT_TEXT = "Des pastèques verte et mûre"
 
 
 async def main() -> None:
     # setup
-    client = OllamaWrapper(base_url=OLLAMA_URL, timeout_s=300) # try with 300 s bc 60 TO
+    client = OllamaWrapper(base_url=OLLAMA_URL, timeout_s=INDEXING_TIMEOUT_S)  # 60 s was too short for the first VLM call
 
     # guard clauses
     if not await client.is_server_running():
