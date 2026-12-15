@@ -18,7 +18,7 @@ IMAGE_PATH = Path("dataset/desktop_0.jpg")
 async def main():
 
     # client initialization
-    client = OllamaWrapper(base_url=config.OLLAMA_URL)
+    client = OllamaWrapper(base_url=config.OLLAMA_URL, timeout_s=config.INDEXING_TIMEOUT_S)
     
     # client = OllamaWrapper(base_url="http://localhost:11434")
 
@@ -26,7 +26,7 @@ async def main():
         raise SystemExit(f"The Ollama server is not reachable at {config.OLLAMA_URL}.")
     
     #  vlm call
-    vlm = OllamaVLM(client=client, model=config.VLM_MODEL, temperature=config.VLM_TEMPERATURE)
+    vlm = OllamaVLM(client=client, model=config.VLM_MODEL, temperature=config.VLM_TEMPERATURE, think=config.VLM_THINK)
 
     prompt = build_extraction_prompt()
 
