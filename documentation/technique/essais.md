@@ -210,6 +210,42 @@ Limite de génération, vérifiée le même jour sur `bench_2.jpg` : avec
 échec ; avec `num_predict: 1500` (valeur retenue), la réponse normale de 178
 tokens passe sans changement.
 
+## 12. Requêtes valides et absurdes : peut-on fixer un seuil ? (15/12/2026)
+
+Sortie : `essai-16-seuil-similarite.md`. Script :
+`scripts/manual_similarity_threshold.py`, 103 requêtes envoyées à l'API
+(`k = 5`) sur l'index complet des 30 images.
+
+Une recherche renvoie toujours k images, même pour « azerty qsdf » : ChromaDB
+cherche les plus proches voisins, il n'a pas de notion de « rien de
+pertinent ». La mesure regarde si le meilleur score permet de reconnaître
+une requête sans réponse.
+
+| Groupe | n | Médiane du meilleur score | Min - max |
+|---|---|---|---|
+| valides (sujet, détail, décor, couleur, synonyme) | 55 | 0,666 | 0,493 - 0,988 |
+| charabia | 12 | 0,489 | 0,395 - 0,577 |
+| hors sujet | 12 | 0,431 | 0,345 - 0,516 |
+| objet réel absent (« une girafe ») | 14 | 0,524 | 0,442 - 0,664 |
+| très court (« a », « ok ») | 10 | 0,565 | 0,386 - 0,623 |
+
+| Règle | Valides gardées | Non valides rejetées |
+|---|---|---|
+| meilleur score ≥ 0,60 | 84 % | 96 % |
+| écart n° 1 / n° 5 ≥ 0,09 | 82 % | 94 % |
+| les deux | 80 % | 100 % |
+
+Un seuil à 0,60 écarte presque tout l'absurde, au prix d'environ une
+requête valide sur six ; c'est aussi à peu près le 95e percentile des
+requêtes absurdes (0,593). Il est appliqué depuis (`VCROP_MIN_SIMILARITY`) :
+une requête dont même l'élément le plus proche est sous 0,60 ne renvoie
+aucune image. Les cas difficiles sont les objets absents qui
+partagent un mot avec un texte indexé (« un chat **noir** » → « fenêtre
+**noir** », 0,664) et les requêtes très courtes. Sur ces 55 requêtes
+valides, l'image attendue est au rang 1 dans 67 % des cas et dans le top 5
+dans 85 % ; les détails secondaires sont les moins bien trouvés (3 sur 11 au
+rang 1), parce que le VLM ne les décrit pas toujours.
+
 ## Limites de ces mesures
 
 - **Petit échantillon** : 10 requêtes, écrites par la même personne qui a
@@ -218,9 +254,11 @@ tokens passe sans changement.
 - **Faux positifs récurrents** : sur les 10 requêtes, `workbench_1` apparaît
   6 fois dans les résultats et `desktop_0` 4 fois. Ces images contiennent
   beaucoup de petits objets, donc souvent un élément vaguement proche.
-- **Pas de seuil de distance** : les bonnes réponses vont de 0,36 à 0,95 et
-  les mauvaises commencent vers 0,54. On ne peut pas filtrer les résultats
-  non pertinents avec une valeur fixe.
+- **Seuil imparfait** : le seuil de 0,60 (§12) rejette 96 % des requêtes
+  absurdes, mais aussi environ 16 % des requêtes valides, et il a été
+  choisi sur les mêmes requêtes que celles qui le mesurent. Les chiffres du
+  §3 (distances de 0,36 à 0,95) portaient sur 10 requêtes valides
+  seulement.
 - **Synonymes** : la recherche dépend des mots choisis par le VLM.
 - **Facteur 10 non vérifié** : le nombre d'éléments demandés à ChromaDB
   (`k × 10`) n'a pas été confronté au nombre réel de doublons d'image.
@@ -245,3 +283,7 @@ tokens passe sans changement.
   correcte ne doit être coupée.
 - Relancer `scripts/manual_eval_search.py` avec et sans le bonus de label
   (`VCROP_LABEL_BONUS=0`) pour mesurer son effet.
+- Valider le seuil du §12 sur des requêtes écrites par d'autres personnes,
+  et ajouter une longueur minimale de requête pour les requêtes très
+  courtes (« a », « ok »), qui passent le seuil plus facilement que le
+  charabia.

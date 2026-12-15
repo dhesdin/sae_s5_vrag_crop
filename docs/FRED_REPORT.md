@@ -80,7 +80,9 @@ Difficultés rencontrées sur la semaine:
 - Essai 13 : fenêtre réellement chargée de 4 096 tokens (et non 262 144), prompt d'indexation de 1 600 tokens, `think: true` refusé par `qwen3-vl:8b-instruct` (HTTP 400)
 - Hyperparamètres de la recherche (éléments par image, longueur de la requête, bonus de label) lus dans `.env`, plus aucun réglage en dur dans le code (PR #45)
 - Documentation technique mise à jour : erreurs (502 / 503 / 504) et politique de l'indexation corrigées, API d'indexation et métriques, `Server-Timing`, essais 10 à 13, choix de conception du Bloc B et du stockage (PR #46)
-- Limite de génération du VLM (`num_predict: 1500`, `VCROP_VLM_NUM_PREDICT`) contre les boucles de répétition, vérifiée à l'IUT
+- Limite de génération du VLM (`num_predict: 1500`, `VCROP_VLM_NUM_PREDICT`) contre les boucles de répétition, vérifiée à l'IUT (PR #47)
+- Essai 16 : 103 requêtes valides et absurdes envoyées à l'API (statistiques, percentiles, tableau de seuils)
+- Seuil de similarité appliqué à 0,60 (`VCROP_MIN_SIMILARITY`) : une requête sans réponse ne renvoie plus d'images (96 % des requêtes absurdes, 84 % des valides gardées)
 
 
 
