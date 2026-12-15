@@ -19,6 +19,9 @@ services:
       - VCROP_VLM_THINK
       - VCROP_SEARCH_TIMEOUT_S
       - VCROP_INDEXING_TIMEOUT_S
+      - VCROP_ELEMENTS_PER_IMAGE
+      - VCROP_MAX_QUERY_LENGTH
+      - VCROP_LABEL_BONUS
 
   frontend:
     build:

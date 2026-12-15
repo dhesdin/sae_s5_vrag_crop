@@ -78,6 +78,7 @@ Difficultés rencontrées sur la semaine:
 - Délais d'attente d'Ollama configurables dans `.env` (PR #43)
 - Mode thinking (`think`, `VCROP_VLM_THINK=false`), détection d'une réponse coupée (`done_reason: "length"`), documentation de la fenêtre de contexte et du choix sans streaming
 - Essai 13 : fenêtre réellement chargée de 4 096 tokens (et non 262 144), prompt d'indexation de 1 600 tokens, `think: true` refusé par `qwen3-vl:8b-instruct` (HTTP 400)
+- Hyperparamètres de la recherche (éléments par image, longueur de la requête, bonus de label) lus dans `.env`, plus aucun réglage en dur dans le code
 
 
 

@@ -157,15 +157,16 @@ L'index stocke des éléments, mais l'utilisateur cherche des images.
 `search_image` renvoie donc une ligne par image `{image, distance,
 matched}`, où `distance` et `matched` sont ceux de l'élément le mieux classé.
 Pour avoir assez d'images différentes après regroupement, ChromaDB est
-interrogé avec `k × ELEMENTS_PER_IMAGE` éléments (10, constante dans
-`config.py` ajoutée avec l'accord du Bloc B). Le 10 vient des 11 entrées
+interrogé avec `k × ELEMENTS_PER_IMAGE` éléments (10 par défaut, lu dans
+`config.py` depuis `VCROP_ELEMENTS_PER_IMAGE`). Le 10 vient des 11 entrées
 mesurées sur `market_0.jpg` ; il reste à vérifier en comptant les doublons
 sur les requêtes d'évaluation.
 
 Avant le regroupement, les éléments sont classés par distance, avec un
 bonus de 0,1 retiré à la distance d'un objet dont la métadonnée `label`
 apparaît comme mot entier dans la requête, sans tenir compte de la casse
-(`LABEL_BONUS` et `_ranking_score` dans `core.py`). Le classement combine
+(`_ranking_score` dans `core.py`, valeur `LABEL_BONUS` lue dans `config.py`
+depuis `VCROP_LABEL_BONUS`). Le classement combine
 ainsi la similarité vectorielle et les métadonnées. Le bonus ne sert qu'au
 classement : la `distance` renvoyée reste celle calculée par ChromaDB.
 
@@ -185,7 +186,8 @@ effet sur le score de l'évaluation n'a pas encore été mesuré.
 
 Les éléments indexés sont des textes courts. Une requête longue mélange
 plusieurs idées dans un seul vecteur et ressemble moins à chacun d'eux. La
-requête est donc coupée à 100 caractères (`MAX_QUERY_LENGTH`), sans erreur.
+requête est donc coupée à 100 caractères (`MAX_QUERY_LENGTH`, variable
+`VCROP_MAX_QUERY_LENGTH`), sans erreur.
 L'interface ne limite pas la saisie : c'est le service qui coupe.
 
 ### Un point d'entrée unique pour l'API
@@ -253,12 +255,20 @@ repris la même convention en deux temps dans ses propres fonctions.
 ### Configuration par variables d'environnement
 
 L'URL du serveur, les noms des modèles (PR #18), la température du VLM
-(PR #33), les délais d'attente (PR #43) et le mode thinking sont lus depuis
-`.env` ou l'environnement (`VCROP_*`), avec des valeurs par défaut pour la
-CI. Une variable déjà définie dans l'environnement n'est pas écrasée par
-`.env`. Un délai qui n'est pas un nombre > 0, ou un `VCROP_VLM_THINK` autre
-que `true` / `false`, arrête l'application au démarrage avec le nom de la
-variable : l'erreur est vue tout de suite, pas au premier appel à Ollama.
+(PR #33), les délais d'attente (PR #43), le mode thinking (PR #44) et les
+hyperparamètres de la recherche (`VCROP_ELEMENTS_PER_IMAGE`,
+`VCROP_MAX_QUERY_LENGTH`, `VCROP_LABEL_BONUS`) sont lus depuis `.env` ou
+l'environnement (`VCROP_*`), avec des valeurs par défaut pour la CI. Aucun
+de ces réglages n'est écrit en dur dans le code qui l'utilise. Une variable
+déjà définie dans l'environnement n'est pas écrasée par `.env`.
+
+Une valeur invalide arrête l'application au démarrage avec le nom de la
+variable : l'erreur est vue tout de suite, pas au premier appel à Ollama ou
+à la première recherche. Sont refusés un délai qui n'est pas un nombre > 0,
+un `VCROP_VLM_THINK` autre que `true` / `false`, un nombre d'éléments ou de
+caractères qui n'est pas un entier ≥ 1, et un bonus négatif. `nan` est
+refusé partout : toute comparaison avec `nan` est fausse, donc un test
+`value <= 0` le laisserait passer ; le code teste `not value > 0`.
 
 ### Paramètres des modèles
 
