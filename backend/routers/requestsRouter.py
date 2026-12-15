@@ -1,4 +1,5 @@
-from fastapi import APIRouter, HTTPException
+import time
+from fastapi import APIRouter, HTTPException, Response
 
 from backend.models.Request import Request
 from backend.models.SearchResult import SearchResult
@@ -25,7 +26,7 @@ class RequestsRouter(APIRouter):
     async def root(self) -> dict:
         return {"message": "Requests route"}
 
-    async def send_request(self, request: Request) -> list[SearchResult]:
+    async def send_request(self, request: Request, response: Response) -> list[SearchResult]:
         """
         Fonction permettant d'envoyer une requête de recherche d'images.
 
@@ -47,6 +48,7 @@ class RequestsRouter(APIRouter):
             502 s'il répond par une erreur (modèle introuvable, erreur 500...) ou une réponse invalide,
             500 si l'index Chroma n'existe pas
         """
+        start = time.perf_counter()
         try:
             results = await search_images(request.query, request.k)
         except ValueError as e:
@@ -64,4 +66,6 @@ class RequestsRouter(APIRouter):
         except FileNotFoundError as e:
             raise HTTPException(status_code=500, detail="Index de recherche absent") from e
 
+        # search time in ms (query embedding + index query), standard header: the front reads it, DevTools shows it
+        response.headers["Server-Timing"] = f"search;dur={(time.perf_counter() - start) * 1000:.1f}"
         return [SearchResult(rank=rank, **result) for rank, result in enumerate(results, start=1)]

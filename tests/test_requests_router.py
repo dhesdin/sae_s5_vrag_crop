@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -114,3 +116,27 @@ def test_search_rejects_invalid_body(monkeypatch, client, payload):
     response = client.post("/requests/", json=payload)
 
     assert response.status_code == 422
+
+
+# the search time goes back in the standard Server-Timing header, in ms
+def test_search_sends_its_duration_in_server_timing(monkeypatch, client):
+    async def fake(query: str, k: int = 5) -> list[dict]:
+        return RESULTS
+
+    _patch_search(monkeypatch, fake)
+
+    response = client.post("/requests/", json={"query": "un ananas"})
+
+    assert re.fullmatch(r"search;dur=\d+\.\d", response.headers["server-timing"])
+
+
+# without expose_headers, the browser hides Server-Timing from the front (other origin: port 8080 vs 8000)
+def test_cors_lets_the_front_read_server_timing(monkeypatch, client):
+    async def fake(query: str, k: int = 5) -> list[dict]:
+        return []
+
+    _patch_search(monkeypatch, fake)
+
+    response = client.post("/requests/", json={"query": "un ananas"}, headers={"Origin": "http://localhost:8080"})
+
+    assert "server-timing" in response.headers["access-control-expose-headers"].lower()
