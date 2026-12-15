@@ -9,29 +9,22 @@ from v_crop_rag.ollama_client.vlm import OllamaVLM
 from v_crop_rag.service.core import index_dataset
 from v_crop_rag.service.dataset_loader import list_dataset_images
 from v_crop_rag.service.schemas import ImageDescription
-from v_crop_rag.storage.chroma import ChromaVectorIndex
 from v_crop_rag.service.search_service import CHROMA_PATH, COLLECTION_NAME
-
-
-# ==== CONSTANT ==== #
-CHROMA_PATH = Path("data/chroma")
-COLLECTION_NAME = "crop_embeddings"
+from v_crop_rag.storage.chroma import ChromaVectorIndex
 
 
 async def main() -> None:
     # setup
     client = OllamaWrapper(base_url=OLLAMA_URL, timeout_s=INDEXING_TIMEOUT_S)
 
-
     # guard clauses
     if not await client.is_server_running():
         raise SystemExit("Ollama server is not running")
-    
+
     # Re-running is safe -> fully indexed images are skipped. If a previous run was interrupted
     # in the middle of an image, delete data/chroma and start again to avoid mixing
     # two VLM descriptions of the same image.
 
-    
     # images
     images = list_dataset_images(Path("dataset"))
 

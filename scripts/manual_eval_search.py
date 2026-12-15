@@ -26,6 +26,7 @@ QUERIES = [
     ("un mur rose", ["bicycle_0.jpg"]),
 ]
 
+
 async def main() -> None:
     client = OllamaWrapper(base_url=OLLAMA_URL, timeout_s=SEARCH_TIMEOUT_S)
 
@@ -75,6 +76,7 @@ async def main() -> None:
             print("   ", row["image"], row["distance"], row["matched"])
 
     print("Top", K, "hits:", hits, "/", len(QUERIES))
- 
+
+
 if __name__ == "__main__":
     asyncio.run(main())

@@ -41,7 +41,7 @@ async def main() -> None:
 
     # embedding: dimension and norm of a real vector
     vector = await embedding.embed(text=SHORT_TEXT)
-    norm = sqrt(sum(x * x for x in vector)) # normalize 
+    norm = sqrt(sum(x * x for x in vector))  # normalize
     print("Vector dimension:", len(vector))
     print("Vector norm:", norm)
 
