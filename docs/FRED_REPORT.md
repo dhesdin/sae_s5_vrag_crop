@@ -46,4 +46,35 @@ Difficultés rencontrées sur la semaine:
 - maj des scripts et test en local
 *A Faire: Sprint 2 = tester les scripts à l'IUT*
 
+## 12/11/26
+- Configuration : URL d'Ollama et noms des modèles lus depuis `.env`
+- Ajout de `exists()` dans l'interface `BaseVectorIndex` et dans `ChromaVectorIndex`, avec les tests
+
+## 26/11/26
+- `add` remplacé par `upsert` : réindexer un id remplace l'entrée au lieu d'être ignoré (PR #23)
+- Score de similarité cosinus (`1 − distance / 2`) dans les résultats de recherche (PR #27)
+- Script de test : des espaces en plus changent le vecteur d'embedding (point de départ de la normalisation)
+- MAJ des user stories Bloc B du sprint 3
+
+## 08/12/26
+- Température du VLM configurable (`VCROP_VLM_TEMPERATURE`, 0 par défaut) et essai 9 (PR #33)
+- Indexation depuis l'interface, en tâche de fond : `IndexingState`, routes `GET` / `POST /indexing/`, bouton avec barre de progression et alerte de fin, dataset monté dans Docker (PR #36)
+
+## 09/12/26
+- Essai 10 : indexation complète depuis le bouton à température 0 (29 images sur 30 en 62 min, échec reproductible de `beach_1.jpg` sur une boucle de répétition)
+- MAJ du sprint 3
+
+## 10/12/26
+- Normalisation du texte avant embedding (PR #39)
+- Sortie structurée (schéma JSON) branchée sur l'indexation du bouton, à la suite du travail de Valentin (PR #40)
+
+## 14/12/26
+- Exceptions Ollama distinctes (injoignable, délai dépassé, erreur HTTP, modèle introuvable) ; politique saut / arrêt de l'indexation ; codes HTTP et messages de l'API ; affichage dans le front (PR #41)
+- Essai 11 : réaction de l'application à une erreur 500 d'Ollama, démontrée avec un faux serveur Ollama
+
+## 15/12/26
+- Métriques d'inférence : temps et tokens/s du VLM à l'indexation, temps de recherche (`Server-Timing`), affichés dans l'interface
+- Essai 12 : vitesse stable de 22,5 tokens/s, environ 24 s fixes par image ; `beach_1.jpg` s'indexe désormais grâce à la sortie structurée
+
+
 

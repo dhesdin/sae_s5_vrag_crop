@@ -25,7 +25,11 @@ Semaine du 23/11/2026. L'objectif est de rendre la recherche utilisable et mesur
   Vérifier si les vecteurs d'`embeddinggemma` sont normalisés, configurer la collection ChromaDB en `cosine`, normaliser le texte avant embedding, et mesurer l'effet sur l'évaluation des 10 requêtes (US 3.1.3). À livrer avant l'indexation des 30 images (US 3.1.2) pour éviter une réindexation.
 
 - US 3.1.8 (Bloc B - FredericG) : En tant que développeur, je distingue les erreurs Ollama (serveur injoignable, délai dépassé, erreur HTTP, modèle introuvable) afin que le pipeline puisse décider de sauter une image ou de s'arrêter.
+Fait : PR #41 (exceptions, politique saut / arrêt, codes HTTP, messages dans le front) et `docs/essais/essai-11-erreurs-ollama.md`.
   Reprise de l'US 2.1.3, non terminée au sprint 2.
+
+- US 3.1.9 (Bloc B - FredericG) : En tant qu'utilisateur, je vois dans l'interface le temps d'inférence et la vitesse de génération (tokens/s) du VLM à l'indexation, ainsi que le temps de chaque recherche (exigence 6 du sujet).
+_Mise à jour du 15/12/2026 (Bloc B) : normalisation du texte, exceptions Ollama et métriques d'inférence livrées (233 tests au `make test`)._
 
 **Livrables / DoR & DoD**
 
@@ -45,12 +49,14 @@ _Mise à jour du 26/11/2026 (Bloc A). `search_image`, `search_images` et la repr
 | (Bloc B) Normalisation des vecteurs `embeddinggemma` | Fait | `scripts/embedding_similar_test.py` : norme de chaque vecteur ≈ 1, les vecteurs sont normalisés |
 | (Bloc B) Collection ChromaDB en métrique cosinus | Abandonné (inutile) | Vecteurs normalisés : L2² = 2 − 2·cos, donc le classement L2 est identique au classement cosinus. Pas de migration de collection |
 | (Bloc B) Comparaison L2 / cosinus sur les 10 requêtes | Sans objet | Même raison : les deux métriques donnent le même ordre, donc le même top 3 |
-| (Bloc B) Normalisation du texte avant embedding | À faire | Constat du 23/11 : « Un vélo rouge » et « Un vélo rouge » suivi d'espaces donnent des vecteurs différents (écart moyen par composante : 0,006 avec 1 espace, 0,013 avec 2). `OllamaEmbedding.embed` normalise les espaces ; test unitaire |
+| (Bloc B) Normalisation du texte avant embedding | Fait | PR #39 : `OllamaEmbedding.embed` regroupe les espaces, tabulations et retours à la ligne (`" ".join(text.split())`), 6 tests. Constat du 23/11 : « Un vélo rouge » suivi d'espaces donnait un autre vecteur. 0 texte sur 251 concerné dans l'index : pas de réindexation |
 | (Bloc B) Délai d'attente Ollama configurable | À faire | Constat IUT du 10/11 : premier appel VLM > 60 s (`httpx.ReadTimeout`), même appel en 24,4 s avec un délai augmenté |
-| (Bloc B) Exceptions Ollama distinctes | À faire | Délai dépassé, serveur injoignable, erreur HTTP, modèle introuvable. |
-| (Bloc B / Bloc A) Politique d'erreurs | À définir | Avec les nouvelles exceptions : par exemple sauter l'image si le délai est dépassé, arrêter si le serveur est injoignable ou le modèle introuvable |
+| (Bloc B) Exceptions Ollama distinctes | Fait | PR #41 : `OllamaConnectionError`, `OllamaTimeoutError`, `OllamaHTTPError` (code et message d'Ollama), `OllamaModelNotFoundError` (404). 6 tests dans `tests/test_ollama_wrapper.py` |
+| (Bloc B / Bloc A) Politique d'erreurs | Fait | PR #41 : à l'indexation, délai dépassé ou erreur HTTP → image sautée ; serveur injoignable ou modèle introuvable → arrêt. À la recherche : 503, 504, 502 avec le message d'Ollama. Démo avec un faux serveur Ollama : `docs/essais/essai-11-erreurs-ollama.md` |
 | (Bloc B) Score de similarité affichable | Fait | PR #27 : `similarity = 1 − distance / 2` (1 = identique), calculé dans `ChromaVectorIndex.query` et renvoyé par `search_image` |
 | (Bloc B) Température du VLM configurable | Fait | PR #33 : `VCROP_VLM_TEMPERATURE` (0 par défaut), validée dans [0, 1] et envoyée à Ollama. `docs/essais/essai-9-temperature.md` |
 | (Bloc B, avec Blocs A et C) Indexation depuis l'interface, en tâche de fond | Fait | PR #36 : bouton « Indexer », `POST` / `GET /indexing/` (202, 409, 500), barre de progression, alerte de fin. Essai complet à l'IUT : `docs/essais/essai-10-indexation-bouton.md` (29 images sur 30, 62 min) |
-| (Bloc B) Limiter la génération du VLM | À faire | Essai 10 : boucle de répétition sur `beach_1.jpg` à température 0 (JSON de 387 lignes, échec reproductible). Piste : `num_predict` |
+| (Bloc B) Limiter la génération du VLM | À faire | Essai 10 : boucle de répétition sur `beach_1.jpg` (JSON de 387 lignes). Essai 12 : avec la sortie structurée (PR #40), `beach_1` s'indexe (716 tokens). `num_predict` reste utile comme garde-fou, autour de 1 500 tokens, à valider sur un run complet |
+| (Bloc B, avec Bloc A) Sortie structurée sur l'indexation du bouton | Fait | PR #40 : le schéma `ImageDescription` est envoyé en `format` à Ollama (le travail de ValentinD n'était branché que sur le script) |
+| (Bloc B) Métriques d'inférence dans l'interface | Fait (branche `feature/inference-metrics`) | Temps d'inférence et tokens/s du VLM par image (`eval_duration`, `GenerationMetrics`, `GET /indexing/`), temps de recherche (en-tête `Server-Timing`), affichés dans le front. 11 tests. `docs/essais/essai-12-metriques-inference.md` : 22,5 tokens/s stable, environ 24 s fixes par image |
 | Lignes Bloc C (MathysL) | À compléter | à compléter par MathysL |
