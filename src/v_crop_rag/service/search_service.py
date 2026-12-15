@@ -1,6 +1,6 @@
 from functools import cache
 
-from v_crop_rag.config import EMBEDDING_MODEL, OLLAMA_URL, ROOT_DIR, SEARCH_TIMEOUT_S
+from v_crop_rag.config import EMBEDDING_MODEL, MIN_SIMILARITY, OLLAMA_URL, ROOT_DIR, SEARCH_TIMEOUT_S
 from v_crop_rag.ollama_client.embedding import OllamaEmbedding
 from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaWrapper
 from v_crop_rag.service.core import search_image
@@ -51,7 +51,8 @@ async def search_images(query: str, k: int = 5) -> list[dict]:
             has the keys "image" (file name, e.g. "market_0.jpg"), "distance"
             (float, smaller means closer), "similarity" (float, cosine similarity
             from -1 to 1, higher means closer) and "matched" (text of the closest
-            element of the image).
+            element of the image). Empty when even the closest element is below
+            MIN_SIMILARITY (VCROP_MIN_SIMILARITY): the query matches nothing.
 
     Raises:
         TypeError: If query is not a string, or k is not an integer (bool refused).
@@ -61,4 +62,4 @@ async def search_images(query: str, k: int = 5) -> list[dict]:
     """
 
     embedding, index = _build_dependencies()
-    return await search_image(query=query, embedding=embedding, index=index, k=k)
+    return await search_image(query=query, embedding=embedding, index=index, k=k, min_similarity=MIN_SIMILARITY)

@@ -29,6 +29,19 @@ async def test_search_images_returns_results_and_passes_k(monkeypatch):
     assert index.query_calls[0][1] == 3 * ELEMENTS_PER_IMAGE
 
 
+# the API path applies the threshold of the configuration (VCROP_MIN_SIMILARITY)
+@pytest.mark.asyncio
+async def test_search_images_applies_min_similarity_from_config(monkeypatch):
+    index = FakeIndex([make_result("a.jpg:0", 1.2, "a.jpg")])  # similarity 0.40
+    _patch_dependencies(monkeypatch, FakeEmbedding(), index)
+
+    monkeypatch.setattr(search_service, "MIN_SIMILARITY", 0.6)
+    assert await search_service.search_images("azerty qsdf") == []
+
+    monkeypatch.setattr(search_service, "MIN_SIMILARITY", -1.0)  # -1 = no threshold
+    assert [r["image"] for r in await search_service.search_images("azerty qsdf")] == ["a.jpg"]
+
+
 # Test for search_images when the query is empty or whitespace
 @pytest.mark.asyncio
 async def test_search_images_does_not_catch_value_error(monkeypatch):

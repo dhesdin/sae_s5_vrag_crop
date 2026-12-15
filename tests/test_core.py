@@ -521,6 +521,58 @@ async def test_search_forwards_similarity_from_index():
     assert found[0]["similarity"] == 0.42
 
 
+# a meaningless query still gets nearest neighbours: below the threshold, nothing is returned
+@pytest.mark.asyncio
+async def test_search_returns_nothing_when_closest_element_is_below_min_similarity():
+    results = [
+        make_result("a:0", 0.9, "a.jpg"),  # similarity 0.55
+        make_result("b:0", 1.0, "b.jpg"),  # similarity 0.50
+    ]
+
+    found = await search_image("azerty qsdf", FakeEmbedding(), FakeIndex(results), min_similarity=0.6)
+
+    assert found == []
+
+
+# the threshold rejects the whole query, not image by image: weaker images of a matching query are kept
+@pytest.mark.asyncio
+async def test_search_keeps_every_image_when_closest_element_reaches_min_similarity():
+    results = [
+        make_result("a:0", 0.8, "a.jpg"),  # similarity 0.60, exactly the threshold
+        make_result("b:0", 1.2, "b.jpg"),  # similarity 0.40
+    ]
+
+    found = await search_image("vélo", FakeEmbedding(), FakeIndex(results), min_similarity=0.6)
+
+    assert [r["image"] for r in found] == ["a.jpg", "b.jpg"]
+
+
+# the threshold uses the raw similarity: the label bonus moves an element in the ranking, not above the threshold
+@pytest.mark.asyncio
+async def test_min_similarity_ignores_the_label_bonus():
+    metadata = {"image": "a.jpg", "type": "object", "text": "vélo", "label": "vélo"}
+    labelled = VectoreSearchResult(id="a:0", distance=0.9, similarity=0.55, metadata=metadata)
+
+    found = await search_image("un vélo", FakeEmbedding(), FakeIndex([labelled]), min_similarity=0.6)
+
+    assert found == []
+
+
+# None (default) = no threshold, the behaviour of the scripts and of the tests above
+@pytest.mark.asyncio
+async def test_search_without_min_similarity_returns_low_scores():
+    found = await search_image("azerty qsdf", FakeEmbedding(), FakeIndex([make_result("a:0", 1.2, "a.jpg")]))
+
+    assert [r["image"] for r in found] == ["a.jpg"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("min_similarity", ["0.6", True])
+async def test_min_similarity_must_be_a_number_or_none(min_similarity):
+    with pytest.raises(TypeError):
+        await search_image("vélo", FakeEmbedding(), FakeIndex(), min_similarity=min_similarity)
+
+
 # only k images are returned
 @pytest.mark.asyncio
 async def test_search_returns_at_most_k_images():

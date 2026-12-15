@@ -1,6 +1,6 @@
 import pytest
 
-from v_crop_rag.config import _env_bool, _env_non_negative, _env_positive_int, _env_seconds
+from v_crop_rag.config import _env_bool, _env_non_negative, _env_number_between, _env_positive_int, _env_seconds
 
 
 def test_env_seconds_reads_the_variable(monkeypatch):
@@ -87,3 +87,26 @@ def test_env_non_negative_refuses_a_wrong_value(monkeypatch, raw):
 
     with pytest.raises(ValueError, match="VCROP_TEST_BONUS"):
         _env_non_negative("VCROP_TEST_BONUS", "0.1")
+
+
+# the bounds are included: -1 turns the similarity threshold off, 1 keeps only identical texts
+@pytest.mark.parametrize("raw, expected", [("0.6", 0.6), ("-1", -1.0), ("1", 1.0)])
+def test_env_number_between_reads_the_variable(monkeypatch, raw, expected):
+    monkeypatch.setenv("VCROP_TEST_SIMILARITY", raw)
+
+    assert _env_number_between("VCROP_TEST_SIMILARITY", "0.6", -1.0, 1.0) == expected
+
+
+def test_env_number_between_uses_the_default_when_unset(monkeypatch):
+    monkeypatch.delenv("VCROP_TEST_SIMILARITY", raising=False)
+
+    assert _env_number_between("VCROP_TEST_SIMILARITY", "0.6", -1.0, 1.0) == 0.6
+
+
+# 60 (a percentage instead of 0.60) is refused rather than accepted as a threshold no result can reach
+@pytest.mark.parametrize("raw", ["abc", "", "60", "-1.5", "nan"])
+def test_env_number_between_refuses_a_wrong_value(monkeypatch, raw):
+    monkeypatch.setenv("VCROP_TEST_SIMILARITY", raw)
+
+    with pytest.raises(ValueError, match="VCROP_TEST_SIMILARITY"):
+        _env_number_between("VCROP_TEST_SIMILARITY", "0.6", -1.0, 1.0)
