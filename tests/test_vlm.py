@@ -198,6 +198,58 @@ async def test_truncated_answer_raises_truncated_response_error():
         await vlm.generate(prompt="Décris cette image", image=Path("image.jpg"))
 
 
+# num_predict is sent with the temperature in options, only when chosen (None = no limit but the context window)
+@pytest.mark.asyncio
+async def test_generate_sends_num_predict_when_set():
+    client = create_autospec(OllamaWrapper, instance=True)
+    client.generate_with_image.return_value = OllamaGenerateResult(response="ok")
+    vlm = OllamaVLM(client=client, model="qwen3-vl:instruct", num_predict=1500)
+    image = Path("image.jpg")
+
+    await vlm.generate(prompt="Décris cette image", image=image)
+
+    client.generate_with_image.assert_awaited_once_with(
+        model="qwen3-vl:instruct", prompt="Décris cette image", image=image, options={"temperature": 0.0, "num_predict": 1500}
+    )
+
+
+def test_num_predict_is_readable():
+    client = create_autospec(OllamaWrapper, instance=True)
+
+    assert OllamaVLM(client=client, model="qwen3-vl:instruct", num_predict=1500).num_predict == 1500
+    assert OllamaVLM(client=client, model="qwen3-vl:instruct").num_predict is None
+
+
+# True is an int in Python: it would be sent as num_predict=1 and cut every answer after 1 token
+@pytest.mark.parametrize("num_predict", ["1500", 1500.0, True])
+def test_num_predict_must_be_an_integer_or_none(num_predict):
+    client = create_autospec(OllamaWrapper, instance=True)
+
+    with pytest.raises(TypeError):
+        OllamaVLM(client=client, model="qwen3-vl:instruct", num_predict=num_predict)
+
+
+@pytest.mark.parametrize("num_predict", [0, -1])
+def test_num_predict_must_be_at_least_1(num_predict):
+    client = create_autospec(OllamaWrapper, instance=True)
+
+    with pytest.raises(ValueError):
+        OllamaVLM(client=client, model="qwen3-vl:instruct", num_predict=num_predict)
+
+
+# an answer cut by num_predict names the limit, so the user knows which setting to raise
+@pytest.mark.asyncio
+async def test_answer_cut_by_num_predict_names_the_limit():
+    client = create_autospec(OllamaWrapper, instance=True)
+    client.generate_with_image.return_value = OllamaGenerateResult(
+        response='{"main_subject": "un vélo", "detected_objects": [{"label": "ro', done_reason="length", prompt_eval_count=1600, eval_count=1500
+    )
+    vlm = OllamaVLM(client=client, model="qwen3-vl:instruct", num_predict=1500)
+
+    with pytest.raises(OllamaTruncatedResponseError, match=r"1500 generated tokens .*num_predict \(1500\)"):
+        await vlm.generate(prompt="Décris cette image", image=Path("image.jpg"))
+
+
 @pytest.mark.asyncio
 async def test_complete_answer_is_returned():
     client = create_autospec(OllamaWrapper, instance=True)

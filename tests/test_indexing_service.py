@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from tests.test_core import DownVLM, FailingVLM, FakeEmbedding, FakeIndex, FakeVLM, build_description_json
-from v_crop_rag.config import INDEXING_TIMEOUT_S, VLM_TEMPERATURE, VLM_THINK
+from v_crop_rag.config import INDEXING_TIMEOUT_S, VLM_NUM_PREDICT, VLM_TEMPERATURE, VLM_THINK
 from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaModelNotFoundError
 from v_crop_rag.service import indexing_service
 from v_crop_rag.service.indexing_service import IndexingAlreadyRunningError, IndexingState, run_indexing
@@ -144,6 +144,7 @@ def test_build_indexing_dependencies_uses_config(monkeypatch, tmp_path):
 
     assert vlm.temperature == VLM_TEMPERATURE
     assert vlm.think == VLM_THINK
+    assert vlm.num_predict == VLM_NUM_PREDICT
     assert vlm._client._timeout_s == INDEXING_TIMEOUT_S
     assert vlm._output_schema == ImageDescription.model_json_schema()
 

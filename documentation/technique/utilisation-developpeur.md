@@ -55,6 +55,7 @@ variables d'environnement ou un fichier `.env` à la racine
 | `VCROP_EMBEDDING_MODEL` | Modèle d'embedding | `embeddinggemma:latest` |
 | `VCROP_VLM_TEMPERATURE` | Température du VLM, entre 0 et 1 (0 = même image, même description) | `0` |
 | `VCROP_VLM_THINK` | Mode thinking du VLM, `true` ou `false` (`true` est refusé par `qwen3-vl:8b-instruct`, HTTP 400) | `false` |
+| `VCROP_VLM_NUM_PREDICT` | Nombre maximal de tokens générés par le VLM pour une image (entier ≥ 1) ; au-delà, l'image est mise en échec | `1500` |
 | `VCROP_SEARCH_TIMEOUT_S` | Délai d'attente d'Ollama pour une recherche (secondes, > 0) | `10` |
 | `VCROP_INDEXING_TIMEOUT_S` | Délai d'attente d'Ollama pour décrire une image (secondes, > 0) | `300` |
 | `VCROP_ELEMENTS_PER_IMAGE` | Éléments demandés à Chroma par image voulue, `k ×` cette valeur (entier ≥ 1) | `10` |
@@ -134,7 +135,7 @@ Règles appliquées par `index_dataset` (`service/core.py`) :
 |---|---|---|
 | image déjà indexée (son entrée `nom:main` existe) | - | sautée, comptée dans `skipped` |
 | réponse du VLM inutilisable (JSON invalide, champ manquant, sujet principal vide) | `VLMResponseParsingError`, `ValueError` | image en échec, la boucle continue |
-| réponse coupée (`done_reason: "length"` : fenêtre de contexte ou `num_predict` atteint) | `OllamaTruncatedResponseError` | image en échec, la boucle continue |
+| réponse coupée (`done_reason: "length"` : `VCROP_VLM_NUM_PREDICT` ou fenêtre de contexte atteint) | `OllamaTruncatedResponseError` | image en échec, la boucle continue |
 | Ollama ne répond pas dans `VCROP_INDEXING_TIMEOUT_S` | `OllamaTimeoutError` | image en échec, la boucle continue |
 | Ollama répond une erreur HTTP pour cette image (500 mémoire insuffisante, 400 thinking refusé...) | `OllamaHTTPError` | image en échec, la boucle continue |
 | modèle absent du serveur (HTTP 404) | `OllamaModelNotFoundError` | **arrêt** : « Modèle introuvable sur le serveur Ollama : ... » |

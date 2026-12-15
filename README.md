@@ -186,6 +186,7 @@ cp .env.example .env
 | `VCROP_EMBEDDING_MODEL` | modèle d'embedding | `embeddinggemma:latest` |
 | `VCROP_VLM_TEMPERATURE` | température du VLM, de 0 à 1 (0 = déterministe) | `0` |
 | `VCROP_VLM_THINK` | mode thinking du VLM (`true` ou `false`) ; `qwen3-vl:8b-instruct` ne le permet pas | `false` |
+| `VCROP_VLM_NUM_PREDICT` | nombre maximal de tokens générés par le VLM pour une image (garde-fou contre une boucle) | `1500` |
 | `VCROP_SEARCH_TIMEOUT_S` | délai d'attente d'Ollama pour une recherche, en secondes | `10` |
 | `VCROP_INDEXING_TIMEOUT_S` | délai d'attente d'Ollama pour décrire une image, en secondes | `300` |
 | `VCROP_ELEMENTS_PER_IMAGE` | éléments demandés à Chroma par image voulue (`k ×` cette valeur) | `10` |

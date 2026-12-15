@@ -14,6 +14,7 @@ class OllamaVLM(BaseVLM):
         temperature: float = 0.0,
         output_schema: dict | None = None,
         think: bool | None = None,
+        num_predict: int | None = None,
     ) -> None:
         if not isinstance(model, str):
             raise TypeError("model must be a string")
@@ -35,11 +36,20 @@ class OllamaVLM(BaseVLM):
         if think is not None and not isinstance(think, bool):
             raise TypeError("think must be a bool or None")
 
+        # maximum number of tokens generated per answer ("num_predict" option of Ollama): None = not sent, no limit
+        # but the context window. bool is refused: True is an int in Python and would be sent as 1
+        if num_predict is not None and (isinstance(num_predict, bool) or not isinstance(num_predict, int)):
+            raise TypeError("num_predict must be an integer or None")
+
+        if num_predict is not None and num_predict < 1:
+            raise ValueError("num_predict must be at least 1")
+
         self._client = client
         self._model = model
         self._temperature = temperature
         self._output_schema = output_schema
         self._think = think
+        self._num_predict = num_predict
 
     @property
     def temperature(self) -> float:
@@ -50,6 +60,11 @@ class OllamaVLM(BaseVLM):
     def think(self) -> bool | None:
         """Thinking mode sent to Ollama with each generation, None when not sent (read only)."""
         return self._think
+
+    @property
+    def num_predict(self) -> int | None:
+        """Maximum number of tokens generated per answer, None when not sent (read only)."""
+        return self._num_predict
 
     async def generate_with_metrics(self, prompt: str, image: str | Path | bytes) -> tuple[str, GenerationMetrics]:
         if not isinstance(prompt, str):
@@ -68,20 +83,25 @@ class OllamaVLM(BaseVLM):
         if self._think is not None:
             extra["think"] = self._think
 
+        # num_predict is a generation option, like the temperature
+        options = {"temperature": self._temperature}
+        if self._num_predict is not None:
+            options["num_predict"] = self._num_predict
+
         result = await self._client.generate_with_image(
             model=self._model,
             prompt=prompt,
             image=image,
-            options={"temperature": self._temperature},
+            options=options,
             **extra,
         )
 
-        # "length": Ollama stopped because the context window (or num_predict) was full, the JSON is cut.
+        # "length": Ollama stopped because num_predict or the context window was reached, the JSON is cut.
         # Clearer than the parsing error it would cause, and it tells why.
         if result.done_reason == "length":
+            limit = "context window" if self._num_predict is None else f"num_predict ({self._num_predict}) or context window"
             raise OllamaTruncatedResponseError(
-                f"answer cut after {result.eval_count} generated tokens "
-                f"(prompt: {result.prompt_eval_count} tokens): context window or num_predict reached"
+                f"answer cut after {result.eval_count} generated tokens (prompt: {result.prompt_eval_count} tokens): {limit} reached"
             )
 
         metrics = GenerationMetrics(

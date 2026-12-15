@@ -71,6 +71,11 @@ VLM_TEMPERATURE = float(os.getenv("VCROP_VLM_TEMPERATURE", "0"))
 # qwen3-vl:8b-instruct does not support thinking: Ollama refuses think=true with HTTP 400 (measured 15/12)
 VLM_THINK = _env_bool("VCROP_VLM_THINK", "false")
 
+# Maximum number of tokens the VLM may generate for one image ("num_predict" of Ollama). Safeguard against a
+# repetition loop: the longest correct answer measured is 716 tokens (essai 12), a loop is cut at ~1 min 30
+# instead of filling the context window. An answer cut this way skips the image (OllamaTruncatedResponseError)
+VLM_NUM_PREDICT = _env_positive_int("VCROP_VLM_NUM_PREDICT", "1500")
+
 # Time Ollama has to answer one request, beyond which OllamaTimeoutError is raised.
 # Search: one embedding (~0.2 s, ~2 s for the first one). Indexing: one VLM call (~25 to 60 s, more than 60 s for the first one)
 SEARCH_TIMEOUT_S = _env_seconds("VCROP_SEARCH_TIMEOUT_S", "10")
