@@ -185,6 +185,8 @@ cp .env.example .env
 | `VCROP_VLM_MODEL` | modèle de vision | `qwen3-vl:8b-instruct` |
 | `VCROP_EMBEDDING_MODEL` | modèle d'embedding | `embeddinggemma:latest` |
 | `VCROP_VLM_TEMPERATURE` | température du VLM, de 0 à 1 (0 = déterministe) | `0` |
+| `VCROP_SEARCH_TIMEOUT_S` | délai d'attente d'Ollama pour une recherche, en secondes | `10` |
+| `VCROP_INDEXING_TIMEOUT_S` | délai d'attente d'Ollama pour décrire une image, en secondes | `300` |
 
 Changer de modèle d'embedding oblige à tout réindexer : les vecteurs de deux
 modèles ne sont pas comparables.
