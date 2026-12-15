@@ -99,13 +99,34 @@ interfaces que le Bloc A consomme.
 **Accès aux modèles** (`src/v_crop_rag/ollama_client/`) :
 
 - `base.py` : interfaces `BaseVLM.generate(prompt, image) -> str` et
-  `BaseEmbedding.embed(text) -> list[float]`, toutes deux asynchrones ;
+  `BaseEmbedding.embed(text) -> list[float]`, toutes deux asynchrones.
+  `BaseVLM.generate_with_metrics` renvoie en plus un `GenerationMetrics`
+  (durée, tokens générés, tokens/s) ; par défaut sans mesure, `OllamaVLM`
+  la redéfinit avec les chiffres d'Ollama ;
 - `vlm.py`, `embedding.py` : adaptateurs `OllamaVLM` et `OllamaEmbedding`,
   qui valident leurs entrées puis délèguent au wrapper. `OllamaVLM` envoie
-  aussi une température (entre 0 et 1, 0 par défaut) ;
+  aussi la température (entre 0 et 1, 0 par défaut), le schéma JSON attendu
+  (`format`) et le mode thinking (`think`), et lève
+  `OllamaTruncatedResponseError` si la réponse a été coupée
+  (`done_reason: "length"`) ;
 - `ollama_wrapper_iut.py` : client HTTP asynchrone (httpx) fourni par l'IUT,
   qui parle à l'API d'Ollama (`/api/generate`, `/api/embed`, `/api/tags`,
-  `/api/version`). Timeout par défaut : 60 s.
+  `/api/version`). Il convertit les erreurs de httpx en exceptions
+  distinctes : `OllamaConnectionError` (injoignable), `OllamaTimeoutError`
+  (délai dépassé), `OllamaHTTPError` (erreur HTTP, avec le code et le
+  message d'Ollama), `OllamaModelNotFoundError` (404),
+  `OllamaResponseError` (réponse illisible). Timeout par défaut : 60 s,
+  remplacé par les valeurs de la configuration.
+
+**Configuration** (`src/v_crop_rag/config.py`) : URL, modèles, température,
+thinking, délais et hyperparamètres de la recherche, lus depuis `.env`
+(`VCROP_*`) et vérifiés au démarrage. Liste dans
+[Utilisation pour les développeurs](utilisation-developpeur.md#configuration).
+
+**Indexation en tâche de fond** (`src/v_crop_rag/service/indexing_service.py`,
+avec les Blocs A et C) : un seul run à la fois pour tout le backend, et un
+état (`IndexingState`) que l'API renvoie sur `GET /indexing/` : compteurs,
+images en échec, métriques par image.
 
 **Stockage** (`src/v_crop_rag/storage/`) :
 
@@ -117,12 +138,32 @@ interfaces que le Bloc A consomme.
 
 Le passage en asynchrone des adaptateurs et du wrapper a été fusionné sur
 main le 11/10/2026 (PR #16), `exists` et l'upsert le 26/11/2026 (PR #23), le
-score `similarity` le 26/11/2026 (PR #27) et la température du VLM le
-08/12/2026 (PR #33). Le détail du stockage est sur la page
+score `similarity` le 26/11/2026 (PR #27), la température du VLM et
+l'indexation depuis l'interface le 08/12/2026 (PR #33 et #36), la sortie
+structurée sur le bouton le 10/12/2026 (PR #40), les exceptions distinctes
+le 14/12/2026 (PR #41), puis le 15/12/2026 les métriques d'inférence
+(PR #42), les délais configurables (PR #43), le mode thinking et la
+détection d'une réponse coupée (PR #44) et les hyperparamètres dans `.env`
+(PR #45). Le détail du stockage est sur la page
 [Stockage vectoriel](stockage.md).
 
-<!-- TODO (Frédéric) : compléter si besoin (choix de conception des
-     adaptateurs, évolutions prévues : exists, upsert, métrique cosinus). -->
+Choix de conception :
+
+- **Des interfaces abstraites** (`BaseVLM`, `BaseEmbedding`,
+  `BaseVectorIndex`) : le Bloc A n'importe ni Ollama ni ChromaDB. Ses tests
+  tournent avec de faux modèles et un faux index, sans réseau, donc aussi
+  dans la CI.
+- **De l'asynchrone partout** : un appel au VLM dure de 30 s à plusieurs
+  minutes (essais 10 et 12). Avec des appels asynchrones, l'API continue de répondre pendant
+  une indexation : une recherche lancée en plein run a répondu normalement
+  (essai 10).
+- **Des exceptions distinctes plutôt qu'une seule** : chaque couche décide
+  avec le type d'erreur. L'indexation saute l'image ou s'arrête, l'API
+  choisit le code HTTP (502, 503, 504), le front affiche un message qui
+  nomme la cause (essai 11).
+- **Des mesures facultatives** : `generate_with_metrics` a une version par
+  défaut dans `BaseVLM`. Un VLM qui ne sait pas mesurer reste valable, et les
+  faux VLM des tests n'ont pas eu à changer.
 
 ## Bloc C - Interface & livraison
 
@@ -138,7 +179,12 @@ conteneurisation. Tout est sur main depuis le 08/12/2026 (PR #30 et #31).
 | Docker | `docker/`, `docker-compose.yml` | Deux services : `backend` (Python 3.12, port 8000) et `frontend` (build Vite servi par `http-server`, port 8080) |
 
 L'API traduit les erreurs du moteur en codes HTTP : `ValueError` en 422,
-`OllamaConnectionError` en 503, `FileNotFoundError` (pas d'index) en 500.
+Ollama injoignable en 503, délai dépassé en 504, autre erreur d'Ollama
+(modèle introuvable, erreur HTTP, réponse illisible) en 502, pas d'index en
+500. Le tableau complet est dans
+[Utilisation pour les développeurs](utilisation-developpeur.md#erreurs).
+`POST /indexing/` lance l'indexation en tâche de fond (202, 409 si déjà en
+cours) et `GET /indexing/` renvoie sa progression et ses métriques.
 Le détail du lancement est sur la page
 [Déploiement applicatif](deploiement.md).
 

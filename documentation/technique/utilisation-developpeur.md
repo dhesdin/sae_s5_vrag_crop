@@ -119,7 +119,8 @@ Total time: 1552.6 seconds
 Durées mesurées sur le serveur de l'IUT : 51,8 s par image en moyenne à
 température 1 (essai 3, sortie dans `docs/essais/essai-3-index-dataset.md`,
 qui date d'avant la ligne `Skipped`), 123,9 s par image à température 0
-depuis le bouton (essai 10). Voir [Essais et mesures](essais.md).
+depuis le bouton (essai 10), 44,3 s par image sur 4 images avec la sortie
+structurée (essai 12). Voir [Essais et mesures](essais.md).
 
 Une image est considérée comme indexée quand son entrée `nom:main` existe.
 Cette entrée est écrite en dernier : une image coupée au milieu de
@@ -127,19 +128,31 @@ l'écriture est réindexée. Une ancienne entrée d'objet peut alors rester si
 la nouvelle description contient moins d'objets ; pour un index propre,
 supprimer `data/chroma` et tout relancer.
 
-Règles appliquées par `index_dataset` :
+Règles appliquées par `index_dataset` (`service/core.py`) :
 
-- **image déjà indexée** : sautée, notée dans `skipped` ;
-- **réponse du VLM inutilisable** (JSON invalide, champ manquant, sujet
-  principal vide) : sautée, notée dans `failed` avec la raison (tronquée à
-  200 caractères), la boucle continue ;
-- **toute autre erreur** (serveur injoignable, timeout, erreur
-  d'embedding) : l'indexation s'arrête.
+| Situation | Erreur en Python | Effet |
+|---|---|---|
+| image déjà indexée (son entrée `nom:main` existe) | - | sautée, comptée dans `skipped` |
+| réponse du VLM inutilisable (JSON invalide, champ manquant, sujet principal vide) | `VLMResponseParsingError`, `ValueError` | image en échec, la boucle continue |
+| réponse coupée (`done_reason: "length"` : fenêtre de contexte ou `num_predict` atteint) | `OllamaTruncatedResponseError` | image en échec, la boucle continue |
+| Ollama ne répond pas dans `VCROP_INDEXING_TIMEOUT_S` | `OllamaTimeoutError` | image en échec, la boucle continue |
+| Ollama répond une erreur HTTP pour cette image (500 mémoire insuffisante, 400 thinking refusé...) | `OllamaHTTPError` | image en échec, la boucle continue |
+| modèle absent du serveur (HTTP 404) | `OllamaModelNotFoundError` | **arrêt** : « Modèle introuvable sur le serveur Ollama : ... » |
+| serveur Ollama injoignable | `OllamaConnectionError` | **arrêt** : « Serveur Ollama injoignable » |
+| toute autre erreur (réponse d'Ollama illisible `OllamaResponseError`, erreur de ChromaDB...) | - | **arrêt** : « Erreur inattendue : ... » |
 
-Le wrapper Ollama attend 60 s par défaut ; le premier appel au VLM peut
-dépasser ce délai le temps que le modèle se charge
-(`docs/essais/essai-1-timeout-vlm.md`). Les scripts et l'indexation par
-l'API passent un timeout plus long. La recherche utilise un timeout de 10 s.
+Une image en échec est notée dans `failed` avec la raison, tronquée à 200
+caractères. La règle : une erreur qui peut ne toucher que cette image la
+fait sauter ; une erreur qui ferait échouer toutes les images suivantes
+(modèle absent, serveur éteint) arrête l'indexation au lieu d'accumuler des
+échecs (essai 11). Une relance ne retraite que les images absentes de
+l'index, donc aussi celles en échec.
+
+Le wrapper Ollama attend 60 s par défaut, trop peu pour le premier appel au
+VLM, le temps que le modèle se charge (`docs/essais/essai-1-timeout-vlm.md`).
+L'application lui passe donc `VCROP_INDEXING_TIMEOUT_S` (300 s) pour
+l'indexation et `VCROP_SEARCH_TIMEOUT_S` (10 s) pour la recherche, voir
+[Configuration](#configuration).
 
 Depuis Python :
 
@@ -157,6 +170,67 @@ result = await index_dataset(images, vlm, embedding, index)
 `vlm`, `embedding` et `index` sont les adaptateurs du Bloc B (`OllamaVLM`,
 `OllamaEmbedding`, `ChromaVectorIndex`) ; `scripts/manual_dataset_index.py`
 montre comment les construire.
+
+### Par l'API
+
+```bash
+curl -X POST localhost:8000/indexing/   # lance l'indexation, répond tout de suite
+curl localhost:8000/indexing/           # progression, à interroger régulièrement
+```
+
+`POST /indexing/` lance l'indexation en tâche de fond et répond sans
+attendre la fin :
+
+| Code | Cas |
+|---|---|
+| 202 | indexation lancée ; le corps est l'état juste après le lancement (`running`, avec `total`) |
+| 409 | une indexation est déjà en cours (« Indexation déjà en cours ») |
+| 500 | dossier `dataset/` absent (« Dossier dataset absent ») |
+
+`GET /indexing/` répond toujours 200 avec l'état courant. L'interface
+l'interroge toutes les 2 s pendant un run. Exemple en fin de run (valeurs
+de l'essai 12, liste `metrics` raccourcie) :
+
+```json
+{
+  "status": "done",
+  "done": 30,
+  "total": 30,
+  "indexed": 4,
+  "skipped": 26,
+  "failed": [],
+  "metrics": [
+    {"image": "bench_2.jpg", "duration_s": 32.5, "generated_tokens": 176, "tokens_per_second": 22.8},
+    {"image": "beach_1.jpg", "duration_s": 57.2, "generated_tokens": 716, "tokens_per_second": 22.1}
+  ],
+  "error": null
+}
+```
+
+| Champ | Sens |
+|---|---|
+| `status` | `idle` (rien lancé depuis le démarrage du backend), `running`, `done` ou `error` |
+| `done` / `total` | images traitées (indexées + déjà présentes + en échec) / images du dataset |
+| `indexed`, `skipped` | images indexées pendant ce run, images déjà présentes |
+| `failed` | `[{"image", "reason"}]`, images en échec avec la raison |
+| `metrics` | une entrée par image indexée pendant ce run (voir ci-dessous) |
+| `error` | raison de l'arrêt quand `status` vaut `error`, sinon `null` |
+
+Mesures de `metrics`, renvoyées par Ollama avec chaque réponse du VLM
+(`null` si Ollama ne les envoie pas) :
+
+| Champ | Source Ollama | Sens |
+|---|---|---|
+| `duration_s` | `total_duration` | temps d'inférence mesuré par le serveur, chargement du modèle et lecture de l'image compris |
+| `generated_tokens` | `eval_count` | tokens de la réponse |
+| `tokens_per_second` | `eval_count / eval_duration` | vitesse de génération |
+
+Une image en échec n'a pas de mesures : elles ne sont gardées que pour une
+image indexée, même quand le VLM a répondu (réponse coupée ou JSON
+invalide). L'interface affiche les mesures de
+la dernière image sous la barre de progression, et leur moyenne dans
+l'alerte de fin. L'état est gardé en mémoire : un redémarrage du backend le
+remet à `idle`, mais l'index, lui, est sur disque.
 
 ## Rechercher en ligne de commande
 
@@ -186,6 +260,15 @@ de `similarity` dans la réponse, distances arrondies) :
 | `distance` | distance ChromaDB de l'élément le mieux classé, sans le bonus de label ; plus petite = plus proche |
 | `similarity` | `1 - distance / 2`, de -1 à 1 ; c'est le « Score » affiché par l'interface |
 | `matched` | texte de l'élément trouvé, qui explique pourquoi l'image remonte |
+
+La réponse porte aussi l'en-tête `Server-Timing`, par exemple
+`search;dur=116.0` : la durée de la recherche dans l'API, en millisecondes
+(embedding de la requête et requête ChromaDB). `curl -i` l'affiche, ainsi
+que l'onglet Réseau des outils du navigateur. L'interface le lit pour
+afficher « Recherche en 0.12 s » sous chaque réponse. Le backend le
+déclare dans `expose_headers` (CORS) : sans cela, le navigateur le
+cacherait au front, servi depuis un autre port. Mesures de l'essai 12 :
+1,84 s pour la première recherche après le démarrage, 0,12 s ensuite.
 
 Le classement retire 0,1 à la distance d'un objet dont le label est un mot
 entier de la requête (`VCROP_LABEL_BONUS`, lu dans `config.py`) : une image
@@ -227,9 +310,21 @@ results = await search_image("un vélo bleu", embedding, index, k=3)
 | `k` inférieur à 1 | `ValueError` | 422 | « Requête invalide » |
 | `query` n'est pas une chaîne | `TypeError` | 422 (validation FastAPI) | « Requête invalide » |
 | `k` n'est pas un entier | `TypeError` (un booléen est refusé) | converti par Pydantic quand c'est possible (`true` devient 1, `"3"` devient 3), sinon 422 | - |
-| serveur Ollama injoignable, ou erreur HTTP d'Ollama | `OllamaConnectionError` | 503 | « Serveur Ollama injoignable (réseau IUT requis) » |
+| serveur Ollama injoignable | `OllamaConnectionError` | 503 | « Serveur Ollama injoignable (réseau IUT requis) » |
+| Ollama ne répond pas dans `VCROP_SEARCH_TIMEOUT_S` | `OllamaTimeoutError` | 504 | « Le serveur Ollama met trop de temps à répondre, réessayer » |
+| modèle d'embedding absent du serveur (HTTP 404) | `OllamaModelNotFoundError` | 502 | « Modèle introuvable sur le serveur Ollama : » suivi du message d'Ollama |
+| autre erreur HTTP d'Ollama (500 mémoire insuffisante...) | `OllamaHTTPError` | 502 | « Erreur du serveur Ollama (HTTP 500) : » suivi du message d'Ollama |
+| réponse d'Ollama illisible (pas du JSON, champ manquant) | `OllamaResponseError` | 502 | « Réponse invalide du serveur Ollama » |
 | pas d'index (`data/chroma/chroma.sqlite3` absent) | `FileNotFoundError` | 500 | « Index de recherche absent (lancer l'indexation) » |
 | API éteinte ou refusée par le navigateur (CORS) | - | - | « API injoignable (backend lancé ?) » |
+
+Les codes suivent leur sens HTTP, l'API servant d'intermédiaire vers
+Ollama : 503 quand Ollama n'est pas joignable, 504 quand il ne répond pas à
+temps, 502 quand il répond mal. Pour 503, 504, 500 et 422, l'interface
+affiche son propre texte (`ERRORS_BY_STATUS`, `frontend/src/scripts/messages.ts`).
+Pour 502, elle affiche le `detail` du backend, qui reprend le message
+d'Ollama : l'utilisateur lit la vraie cause (démonstration avec un faux
+serveur Ollama : `docs/essais/essai-11-erreurs-ollama.md`).
 
 ## Description d'une image par le VLM
 
