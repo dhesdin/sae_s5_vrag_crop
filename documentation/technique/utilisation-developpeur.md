@@ -54,6 +54,7 @@ variables d'environnement ou un fichier `.env` à la racine
 | `VCROP_VLM_MODEL` | Modèle de vision | `qwen3-vl:8b-instruct` |
 | `VCROP_EMBEDDING_MODEL` | Modèle d'embedding | `embeddinggemma:latest` |
 | `VCROP_VLM_TEMPERATURE` | Température du VLM, entre 0 et 1 (0 = même image, même description) | `0` |
+| `VCROP_VLM_THINK` | Mode thinking du VLM, `true` ou `false` (`true` est refusé par `qwen3-vl:8b-instruct`, HTTP 400) | `false` |
 | `VCROP_SEARCH_TIMEOUT_S` | Délai d'attente d'Ollama pour une recherche (secondes, > 0) | `10` |
 | `VCROP_INDEXING_TIMEOUT_S` | Délai d'attente d'Ollama pour décrire une image (secondes, > 0) | `300` |
 

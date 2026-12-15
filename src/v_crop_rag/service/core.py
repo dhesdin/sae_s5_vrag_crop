@@ -6,7 +6,12 @@ from pathlib import Path
 
 from v_crop_rag.config import ELEMENTS_PER_IMAGE, MAX_QUERY_LENGTH
 from v_crop_rag.ollama_client.base import BaseEmbedding, BaseVLM, GenerationMetrics
-from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaHTTPError, OllamaModelNotFoundError, OllamaTimeoutError
+from v_crop_rag.ollama_client.ollama_wrapper_iut import (
+    OllamaHTTPError,
+    OllamaModelNotFoundError,
+    OllamaTimeoutError,
+    OllamaTruncatedResponseError,
+)
 from v_crop_rag.service.parsing import VLMResponseParsingError, parse_vlm_response
 from v_crop_rag.service.prompts import build_extraction_prompt
 from v_crop_rag.service.utils import bbox_to_metadata, image_to_metadata, object_to_text
@@ -160,8 +165,8 @@ async def index_dataset(
         except OllamaModelNotFoundError:
             # a missing model fails every image the same way: stop the run, like a connection error
             raise
-        except (VLMResponseParsingError, ValueError, OllamaTimeoutError, OllamaHTTPError) as e:
-            # this image only: bad answer, too slow, or Ollama error on it (e.g. out of memory)
+        except (VLMResponseParsingError, ValueError, OllamaTimeoutError, OllamaHTTPError, OllamaTruncatedResponseError) as e:
+            # this image only: bad answer, too slow, Ollama error on it (e.g. out of memory), or answer cut (context full)
             e_truncate = str(e)[:200]
             failed.append((image_path.name, e_truncate))  # 200 for truncating long error messages
             print(image_path.name, "FAILED", e_truncate)

@@ -252,12 +252,81 @@ repris la même convention en deux temps dans ses propres fonctions.
 
 ### Configuration par variables d'environnement
 
-L'URL du serveur, les noms des modèles (PR #18) et la température du VLM
-(PR #33) sont lus depuis `.env` ou l'environnement (`VCROP_*`), avec des
-valeurs par défaut pour la CI. Une variable déjà définie dans
-l'environnement n'est pas écrasée par `.env`.
+L'URL du serveur, les noms des modèles (PR #18), la température du VLM
+(PR #33), les délais d'attente (PR #43) et le mode thinking sont lus depuis
+`.env` ou l'environnement (`VCROP_*`), avec des valeurs par défaut pour la
+CI. Une variable déjà définie dans l'environnement n'est pas écrasée par
+`.env`. Un délai qui n'est pas un nombre > 0, ou un `VCROP_VLM_THINK` autre
+que `true` / `false`, arrête l'application au démarrage avec le nom de la
+variable : l'erreur est vue tout de suite, pas au premier appel à Ollama.
 
-<!-- TODO (Frédéric) : compléter ou corriger. -->
+### Paramètres des modèles
+
+Mesurés le 15/12/2026 sur le serveur de l'IUT (Ollama 0.33.3), avec
+`POST /api/show` et `GET /api/ps` (détail : `docs/essais/essai-13-parametres-ollama.md`).
+
+| | `qwen3-vl:8b-instruct` (VLM) | `embeddinggemma:latest` (embedding) |
+| --- | --- | --- |
+| Paramètres, quantification | 8,2 milliards, Q4_K_M | 308 millions, BF16 |
+| Capacités (`capabilities`) | `completion`, `vision`, `tools` (pas `thinking`) | `embedding` |
+| Fenêtre maximale du modèle (`context_length`) | 262 144 tokens | 2 048 tokens |
+| Fenêtre réellement chargée par le serveur (`/api/ps`) | **4 096 tokens** (valeur par défaut du serveur, `num_ctx` non fixé) | 2 048 tokens (`num_ctx` du modèle) |
+| Dimension de sortie | - | **768** (vecteurs de norme 1) |
+| Température | 0 envoyée (`VCROP_VLM_TEMPERATURE`), 1 par défaut dans le modèle | - |
+
+Un appel d'indexation consomme **1 600 tokens de prompt** (image + consignes,
+`prompt_eval_count`, identique pour une image portrait ou paysage de
+1000 × 667 pixels). Il reste donc environ 2 500 tokens pour la réponse avant
+d'atteindre 4 096. La plus longue réponse réussie mesurée fait 716 tokens
+(essai 12).
+
+### Mode thinking
+
+L'API d'Ollama accepte `think: true / false` dans `/api/generate`. Un modèle
+« thinking » écrit alors son raisonnement dans le champ `thinking`, séparé
+de `response`. Le wrapper envoie `think` seulement s'il est fourni (`None` =
+non envoyé, défaut du modèle) et garde `thinking` dans `OllamaGenerateResult`.
+L'application envoie `think: false` (`VCROP_VLM_THINK`) : pour une extraction
+JSON, un raisonnement n'apporte rien et ralentit la génération.
+
+`qwen3-vl:8b-instruct` est une version *instruct*, sans thinking : avec
+`think: true`, Ollama répond **HTTP 400** `"qwen3-vl:8b-instruct" does not
+support thinking`. L'erreur remonte comme `OllamaHTTPError`, donc chaque
+image est sautée avec ce message (raison visible dans `failed`). Pour activer
+le thinking, il faut changer de modèle (une version thinking de qwen3-vl)
+avec `VCROP_VLM_MODEL`.
+
+### Dépassement de contexte
+
+- **Réponse coupée** : quand la fenêtre (ou `num_predict`) est pleine, Ollama
+  arrête la génération sans erreur HTTP, avec `done_reason: "length"`. Le JSON
+  est alors coupé. `OllamaVLM` le détecte et lève
+  `OllamaTruncatedResponseError` (« answer cut after N generated tokens »),
+  plus clair que l'erreur de parsing qu'il provoquerait. L'indexation saute
+  l'image. C'est l'explication la plus probable de l'échec de `beach_1.jpg` à
+  l'essai 10 : une boucle de répétition de plus de 2 500 tokens, JSON coupé.
+- **Mémoire insuffisante (OOM)** : Ollama répond HTTP 500 avec un message
+  (`model requires more system memory...`). L'erreur remonte comme
+  `OllamaHTTPError` : image sautée à l'indexation, 502 avec le message
+  d'Ollama à la recherche (essai 11).
+- **Embedding** : une requête est limitée à 100 caractères
+  (`MAX_QUERY_LENGTH`) et un texte d'élément fait quelques dizaines de mots,
+  très loin des 2 048 tokens d'`embeddinggemma`.
+
+### Pas de streaming
+
+Les appels utilisent `stream: false` : Ollama renvoie la réponse en une seule
+fois. Avec le streaming, les tokens arriveraient au fil de l'eau, mais :
+
+- la réponse du VLM est un JSON à parser en entier : un morceau partiel est
+  inutilisable ;
+- l'indexation tourne en tâche de fond, et l'interface suit déjà la
+  progression image par image (barre, durée et tokens/s de la dernière image) ;
+- une recherche ne fait qu'un embedding (environ 0,2 s), qui ne génère aucun
+  token.
+
+Les temps longs sont gérés par les délais d'attente (`VCROP_*_TIMEOUT_S`,
+`OllamaTimeoutError`) plutôt que par le streaming.
 
 ## Bloc C - Interface & livraison
 

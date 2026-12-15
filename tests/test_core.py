@@ -10,6 +10,7 @@ from v_crop_rag.ollama_client.ollama_wrapper_iut import (
     OllamaHTTPError,
     OllamaModelNotFoundError,
     OllamaTimeoutError,
+    OllamaTruncatedResponseError,
 )
 from v_crop_rag.service.core import index_dataset, index_image, search_image
 from v_crop_rag.service.parsing import VLMResponseParsingError
@@ -399,6 +400,17 @@ async def test_index_dataset_skips_image_on_timeout():
 
     assert result["indexed"] == ["b.jpg"]
     assert result["failed"] == [("a.jpg", "no answer in 300 s")]
+
+
+# an answer cut by the full context window is skipped, the next image is still indexed
+@pytest.mark.asyncio
+async def test_index_dataset_skips_image_on_truncated_answer():
+    vlm = FailingVLM(OllamaTruncatedResponseError("answer cut after 2496 generated tokens"), fail_on={"a.jpg"})
+
+    result = await index_dataset([Path("a.jpg"), Path("b.jpg")], vlm, FakeEmbedding(), FakeIndex())
+
+    assert result["indexed"] == ["b.jpg"]
+    assert result["failed"] == [("a.jpg", "answer cut after 2496 generated tokens")]
 
 
 # an Ollama error on one image (e.g. 500, out of memory) is skipped, the next one is still indexed

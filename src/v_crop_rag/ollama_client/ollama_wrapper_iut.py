@@ -45,6 +45,10 @@ class OllamaResponseError(OllamaError):
     """Erreur lorsque la réponse HTTP/JSON d'Ollama est invalide ou inattendue."""
 
 
+class OllamaTruncatedResponseError(OllamaError):
+    """La réponse a été coupée avant la fin (done_reason = "length") : fenêtre de contexte ou num_predict atteint."""
+
+
 class OllamaServerStartError(OllamaError):
     """Erreur lorsque le serveur Ollama ne démarre pas correctement."""
 
@@ -99,6 +103,8 @@ class OllamaGenerateResult:
     prompt_eval_count: Optional[int] = None
     eval_count: Optional[int] = None
     eval_duration: Optional[int] = None  # ns : temps passé à générer les tokens de la réponse
+    thinking: Optional[str] = None  # raisonnement du modèle, seulement si think=True et le modèle le permet
+    done_reason: Optional[str] = None  # "stop" (fin normale) ou "length" (coupée : contexte ou num_predict atteint)
 
     @property
     def tokens_per_second(self) -> Optional[float]:
@@ -106,6 +112,30 @@ class OllamaGenerateResult:
         if self.eval_count is not None and self.eval_duration is not None and self.eval_duration != 0:
             return self.eval_count / (self.eval_duration / 1_000_000_000)  # convert ns to s
         return None
+
+
+def _generate_result(response_text: str, payload: Mapping[str, Any]) -> OllamaGenerateResult:
+    """Build the result of /api/generate (text or image), keeping each field only if it has the expected type."""
+
+    def typed(key: str, expected: type) -> Any:
+        value = payload.get(key)
+        # bool is a subclass of int: a boolean must not pass as a count or a duration
+        if isinstance(value, bool) and expected is not bool:
+            return None
+        return value if isinstance(value, expected) else None
+
+    return OllamaGenerateResult(
+        response=response_text,
+        model=typed("model", str),
+        done=typed("done", bool),
+        total_duration=typed("total_duration", int),
+        load_duration=typed("load_duration", int),
+        prompt_eval_count=typed("prompt_eval_count", int),
+        eval_count=typed("eval_count", int),
+        eval_duration=typed("eval_duration", int),
+        thinking=typed("thinking", str),
+        done_reason=typed("done_reason", str),
+    )
 
 
 # ------------------------------
@@ -308,6 +338,7 @@ class OllamaWrapper:
         prompt: str,
         system: Optional[str] = None,
         options: Optional[Mapping[str, Any]] = None,
+        think: Optional[bool] = None,
     ) -> OllamaGenerateResult:
         """
         Appelle POST /api/generate en texte seul (stream=false). :contentReference[oaicite:5]{index=5}
@@ -317,6 +348,7 @@ class OllamaWrapper:
             prompt: le prompt utilisateur
             system: message système (optionnel, dépend des modèles/versions)
             options: paramètres avancés Ollama (température, top_p, seed, etc.)
+            think: mode thinking (raisonnement avant la réponse) ; None = non envoyé, défaut du modèle
 
         Returns:
             OllamaGenerateResult : réponse texte + quelques métriques si présentes.
@@ -335,6 +367,10 @@ class OllamaWrapper:
         if options is not None:
             body["options"] = dict(options)
 
+        # Mode thinking : envoyé seulement s'il est choisi (un modèle sans thinking refuse think=True, HTTP 400).
+        if think is not None:
+            body["think"] = think
+
         payload = await self._http_request_json("POST", "/api/generate", body=body)
 
         # Extrait la réponse principale.
@@ -342,16 +378,7 @@ class OllamaWrapper:
         if not isinstance(response_text, str):
             raise OllamaResponseError(f"Réponse /api/generate inattendue: {payload!r}")
 
-        return OllamaGenerateResult(
-            response=response_text,
-            model=payload.get("model") if isinstance(payload.get("model"), str) else None,
-            done=payload.get("done") if isinstance(payload.get("done"), bool) else None,
-            total_duration=payload.get("total_duration") if isinstance(payload.get("total_duration"), int) else None,
-            load_duration=payload.get("load_duration") if isinstance(payload.get("load_duration"), int) else None,
-            prompt_eval_count=payload.get("prompt_eval_count") if isinstance(payload.get("prompt_eval_count"), int) else None,
-            eval_count=payload.get("eval_count") if isinstance(payload.get("eval_count"), int) else None,
-            eval_duration=payload.get("eval_duration") if isinstance(payload.get("eval_duration"), int) else None,
-        )
+        return _generate_result(response_text, payload)
 
     async def generate_with_image(
         self,
@@ -363,6 +390,7 @@ class OllamaWrapper:
         system: Optional[str] = None,
         options: Optional[Mapping[str, Any]] = None,
         format: Optional[Union[str, Mapping[str, Any]]] = None,
+        think: Optional[bool] = None,
     ) -> OllamaGenerateResult:
         """
         Appelle POST /api/generate avec une image (multimodal).
@@ -376,6 +404,7 @@ class OllamaWrapper:
             system: message système optionnel
             options: options de génération
             format: "json" ou un JSON schema qui contraint la réponse (structured output)
+            think: mode thinking (raisonnement avant la réponse) ; None = non envoyé, défaut du modèle
 
         Returns:
             OllamaGenerateResult
@@ -412,6 +441,10 @@ class OllamaWrapper:
         if format is not None:
             body["format"] = format
 
+        # Mode thinking : envoyé seulement s'il est choisi (un modèle sans thinking refuse think=True, HTTP 400).
+        if think is not None:
+            body["think"] = think
+
         # (Optionnel) on peut conserver un hint MIME à des fins de debug, sans l'envoyer.
         _ = image_mime_hint  # Evite un "unused var" si tu montres aux étudiants
 
@@ -421,16 +454,7 @@ class OllamaWrapper:
         if not isinstance(response_text, str):
             raise OllamaResponseError(f"Réponse /api/generate (image) inattendue: {payload!r}")
 
-        return OllamaGenerateResult(
-            response=response_text,
-            model=payload.get("model") if isinstance(payload.get("model"), str) else None,
-            done=payload.get("done") if isinstance(payload.get("done"), bool) else None,
-            total_duration=payload.get("total_duration") if isinstance(payload.get("total_duration"), int) else None,
-            load_duration=payload.get("load_duration") if isinstance(payload.get("load_duration"), int) else None,
-            prompt_eval_count=payload.get("prompt_eval_count") if isinstance(payload.get("prompt_eval_count"), int) else None,
-            eval_count=payload.get("eval_count") if isinstance(payload.get("eval_count"), int) else None,
-            eval_duration=payload.get("eval_duration") if isinstance(payload.get("eval_duration"), int) else None,
-        )
+        return _generate_result(response_text, payload)
 
     # --------------------------
     # Bonus : embeddings (optionnel pour ton cours)
