@@ -190,6 +190,35 @@ requête est donc coupée à 100 caractères (`MAX_QUERY_LENGTH`, variable
 `VCROP_MAX_QUERY_LENGTH`), sans erreur.
 L'interface ne limite pas la saisie : c'est le service qui coupe.
 
+### Seuil de similarité : une requête peut n'avoir aucune réponse
+
+La recherche des plus proches voisins renvoie toujours des résultats, même
+pour « azerty qsdf » : ChromaDB donne les éléments les moins éloignés, pas
+les éléments pertinents. `search_image` reçoit donc `min_similarity`
+(`VCROP_MIN_SIMILARITY`, 0,6 par défaut, passé par `search_images`) : si
+même l'élément le plus proche a une similarité inférieure, la recherche
+renvoie une liste vide.
+
+- **La valeur 0,6 est mesurée** (essai 16, 55 requêtes valides et 48
+  absurdes) : 96 % des requêtes absurdes rejetées, 84 % des valides gardées.
+  C'est le meilleur compromis (J de Youden), et c'est aussi à peu près le
+  95e percentile des requêtes absurdes (0,593).
+- **Le seuil porte sur la requête, pas sur chaque image** : c'est la règle
+  mesurée. Quand une requête passe, ses 5 images sont affichées, même les
+  moins proches.
+- **La similarité brute est utilisée**, sans le bonus de label : le bonus
+  change l'ordre des éléments, il ne doit pas faire passer une requête sans
+  réponse.
+- **`None` par défaut dans `search_image`** : le seuil est une décision de
+  l'application (`search_service`), pas de la fonction de recherche. Les
+  tests et le script d'évaluation gardent les scores bruts.
+
+Limites : environ une requête valide sur six est rejetée (surtout des
+détails secondaires et des décors), et des requêtes absurdes qui partagent
+un mot avec l'index passent encore (« un chat noir » → « fenêtre noir »,
+0,664). La valeur dépend du modèle d'embedding : à remesurer si
+`VCROP_EMBEDDING_MODEL` change.
+
 ### Un point d'entrée unique pour l'API
 
 `search_image` demande un embedder et un index déjà construits. Pour que
@@ -257,7 +286,8 @@ repris la même convention en deux temps dans ses propres fonctions.
 L'URL du serveur, les noms des modèles (PR #18), la température du VLM
 (PR #33), les délais d'attente (PR #43), le mode thinking (PR #44), les
 hyperparamètres de la recherche (`VCROP_ELEMENTS_PER_IMAGE`,
-`VCROP_MAX_QUERY_LENGTH`, `VCROP_LABEL_BONUS`, PR #45) et la limite de
+`VCROP_MAX_QUERY_LENGTH`, `VCROP_LABEL_BONUS`, PR #45, puis
+`VCROP_MIN_SIMILARITY`) et la limite de
 génération du VLM (`VCROP_VLM_NUM_PREDICT`) sont lus depuis `.env` ou
 l'environnement (`VCROP_*`), avec des valeurs par défaut pour la CI. Aucun
 de ces réglages n'est écrit en dur dans le code qui l'utilise. Une variable
@@ -267,7 +297,8 @@ Une valeur invalide arrête l'application au démarrage avec le nom de la
 variable : l'erreur est vue tout de suite, pas au premier appel à Ollama ou
 à la première recherche. Sont refusés un délai qui n'est pas un nombre > 0,
 un `VCROP_VLM_THINK` autre que `true` / `false`, un nombre d'éléments, de
-caractères ou de tokens qui n'est pas un entier ≥ 1, et un bonus négatif. `nan` est
+caractères ou de tokens qui n'est pas un entier ≥ 1, un bonus négatif, et
+un seuil de similarité hors de [-1, 1] (par exemple `60` au lieu de `0.6`). `nan` est
 refusé partout : toute comparaison avec `nan` est fausse, donc un test
 `value <= 0` le laisserait passer ; le code teste `not value > 0`.
 

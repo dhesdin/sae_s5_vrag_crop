@@ -23,6 +23,7 @@ services:
       - VCROP_ELEMENTS_PER_IMAGE
       - VCROP_MAX_QUERY_LENGTH
       - VCROP_LABEL_BONUS
+      - VCROP_MIN_SIMILARITY
 
   frontend:
     build:

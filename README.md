@@ -192,6 +192,7 @@ cp .env.example .env
 | `VCROP_ELEMENTS_PER_IMAGE` | éléments demandés à Chroma par image voulue (`k ×` cette valeur) | `10` |
 | `VCROP_MAX_QUERY_LENGTH` | nombre de caractères de la requête gardés avant l'embedding | `100` |
 | `VCROP_LABEL_BONUS` | distance retirée à un objet dont le label est dans la requête (0 = classement vectoriel seul) | `0.1` |
+| `VCROP_MIN_SIMILARITY` | aucune image renvoyée si même l'élément le plus proche est sous ce score (-1 à 1 ; -1 = pas de seuil) | `0.6` |
 
 Changer de modèle d'embedding oblige à tout réindexer : les vecteurs de deux
 modèles ne sont pas comparables.

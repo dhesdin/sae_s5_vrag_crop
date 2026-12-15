@@ -51,6 +51,19 @@ def _env_non_negative(name: str, default: str) -> float:
     return value
 
 
+def _env_number_between(name: str, default: str, minimum: float, maximum: float) -> float:
+    """Read a number between minimum and maximum (both included) from the environment, otherwise the app stops at startup."""
+    raw = os.getenv(name, default)
+    try:
+        value = float(raw)
+    except ValueError:
+        raise ValueError(f"{name} must be a number, got {raw!r}") from None
+    # written as "not ... <= ... <=" so that nan is refused too (every comparison with nan is False)
+    if not minimum <= value <= maximum:
+        raise ValueError(f"{name} must be between {minimum} and {maximum}, got {value}")
+    return value
+
+
 def _env_bool(name: str, default: str) -> bool:
     """Read true or false from the environment (case ignored), otherwise the app stops at startup."""
     raw = os.getenv(name, default).strip().lower()
@@ -92,3 +105,8 @@ MAX_QUERY_LENGTH = _env_positive_int("VCROP_MAX_QUERY_LENGTH", "100")
 # Distance removed from an element whose label is named in the query (arbitrary value, not tuned).
 # 0 = pure vector ranking; distances are between 0 and 2, so 0.1 moves an element ahead of close neighbours only
 LABEL_BONUS = _env_non_negative("VCROP_LABEL_BONUS", "0.1")
+
+# A search returns no image when even the closest element of the index has a lower similarity (cosine, -1 to 1).
+# Nearest-neighbour search always finds something, even for "azerty qsdf": 0.60 rejected 96 % of the meaningless
+# queries and kept 84 % of the valid ones (essai 16, embeddinggemma). -1 = no threshold
+MIN_SIMILARITY = _env_number_between("VCROP_MIN_SIMILARITY", "0.6", -1.0, 1.0)

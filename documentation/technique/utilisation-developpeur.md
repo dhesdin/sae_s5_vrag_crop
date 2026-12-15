@@ -61,6 +61,7 @@ variables d'environnement ou un fichier `.env` à la racine
 | `VCROP_ELEMENTS_PER_IMAGE` | Éléments demandés à Chroma par image voulue, `k ×` cette valeur (entier ≥ 1) | `10` |
 | `VCROP_MAX_QUERY_LENGTH` | Caractères de la requête gardés avant l'embedding (entier ≥ 1) | `100` |
 | `VCROP_LABEL_BONUS` | Distance retirée à un objet dont le label est un mot de la requête (nombre ≥ 0 ; 0 = classement vectoriel seul) | `0.1` |
+| `VCROP_MIN_SIMILARITY` | Similarité minimale de l'élément le plus proche pour qu'une recherche renvoie des images (de -1 à 1 ; -1 = pas de seuil) | `0.6` |
 
 Une valeur invalide (texte, nombre négatif, `2.5` pour un entier) arrête le
 backend au démarrage avec le nom de la variable dans le message d'erreur.
@@ -275,6 +276,18 @@ Le classement retire 0,1 à la distance d'un objet dont le label est un mot
 entier de la requête (`VCROP_LABEL_BONUS`, lu dans `config.py`) : une image
 peut passer devant une autre dont la `distance` affichée est plus petite.
 Avec `VCROP_LABEL_BONUS=0`, le classement ne dépend plus que de la distance.
+
+Une recherche peut renvoyer une **liste vide** (`[]`, code 200) : quand même
+l'élément le plus proche de l'index a une similarité inférieure à
+`VCROP_MIN_SIMILARITY` (0,6), la requête est considérée comme sans réponse
+(« azerty qsdf », « une girafe »). Sans ce seuil, la recherche des plus
+proches voisins renverrait toujours 5 images. Le seuil porte sur la requête
+entière : quand elle passe, les images moins proches restent affichées.
+L'interface affiche alors « Aucune image trouvée ». Mesure et choix de la
+valeur : `docs/essais/essai-16-seuil-similarite.md`. Les scripts
+`manual_eval_search.py` et `manual_similarity_threshold.py` mesurent sans ce
+seuil : le premier appelle `search_image` sans `min_similarity`, le second
+demande un backend lancé avec `VCROP_MIN_SIMILARITY=-1`.
 
 ### Script d'évaluation
 

@@ -181,7 +181,13 @@ def _ranking_score(result, query: str) -> float:
     return result.distance
 
 
-async def search_image(query: str, embedding: BaseEmbedding, index: BaseVectorIndex, k: int = 5) -> list[dict]:
+async def search_image(
+    query: str,
+    embedding: BaseEmbedding,
+    index: BaseVectorIndex,
+    k: int = 5,
+    min_similarity: float | None = None,
+) -> list[dict]:
     """Search the indexed images that best match a text query.
 
     The index stores one entry per element (background, main subject, objects), so
@@ -192,16 +198,18 @@ async def search_image(query: str, embedding: BaseEmbedding, index: BaseVectorIn
         embedding: Embedding model used to vectorize the query.
         index: Vector index to search in.
         k: Maximum number of distinct images to return.
+        min_similarity: No image is returned when even the closest element has a lower similarity
+            (the query matches nothing). None = no threshold.
 
     Raises:
-        TypeError: If query is not a string, or k is not an integer.
+        TypeError: If query is not a string, k is not an integer, or min_similarity is not a number or None.
         ValueError: If query is empty or only whitespace, or k is lower than 1.
 
     Returns:
         list[dict]: At most k dicts ranked by distance, lowered by LABEL_BONUS when the label of an object
             is named in the query, one per image, with the keys
             "image" (file name), "distance" (of its closest element), "similarity" (relevance score of that element, 1 = same)
-            and "matched" (text of that element).
+            and "matched" (text of that element). Empty when the query matches nothing (min_similarity).
     """
     # ==== GUARD CLAUSES ==== #
     if not isinstance(query, str):
@@ -217,12 +225,21 @@ async def search_image(query: str, embedding: BaseEmbedding, index: BaseVectorIn
     if k < 1:
         raise ValueError("k must be at least 1")
 
+    if min_similarity is not None and (isinstance(min_similarity, bool) or not isinstance(min_similarity, int | float)):
+        raise TypeError("min_similarity must be a number or None")
+
     # the UI limits the length too this keeps the embedding input short to avoid the long queries and the dissipation
     query = query[:MAX_QUERY_LENGTH]
 
     # SEARCH
     query_vector = await embedding.embed(text=query)
     results = index.query(vector=query_vector, k=k * ELEMENTS_PER_IMAGE)
+
+    # NO MATCH
+    # nearest-neighbour search always returns elements, even for "azerty qsdf": the whole query is rejected
+    # when even its closest element is below the threshold. The raw similarity is used, without the label bonus
+    if min_similarity is not None and results and max(r.similarity for r in results) < min_similarity:
+        return []
 
     # GROUP BY IMAGE
     # elements are ranked by score, so the first entry seen for an image is its best one
