@@ -6,13 +6,15 @@ import { resumeIndexing, startIndexing } from '@/scripts/indexing'
 import { formatImageMetrics } from '@/scripts/metrics' 
 import { useIndexingStore } from '@/stores/indexing.store'
 
+// long enough to read the counts and the mean metrics of the run
+const ALERT_DURATION_MS = 10000
 const indexingStore = useIndexingStore()
 const { state, isRunning, percent, alert, lastMetrics } = storeToRefs(indexingStore)
 
 // A run may already be in progress (page reloaded during indexing): show it and follow it
 onMounted(resumeIndexing)
 
-// AlertComponent emits "close" after 3 s or on its × button
+// AlertComponent emits "close" after ALERT_DURATION_MS or on its × button
 function closeAlert(): void {
   indexingStore.alert = null
 }
@@ -45,7 +47,7 @@ function closeAlert(): void {
       {{ lastMetrics.image }} : {{ formatImageMetrics(lastMetrics) }}
     </span>
 
-    <AlertComponent v-if="alert" :message="alert" @close="closeAlert" />
+    <AlertComponent v-if="alert" :message="alert" :duration-ms="ALERT_DURATION_MS" @close="closeAlert" />
   </div>
 </template>
 
