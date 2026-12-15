@@ -79,7 +79,8 @@ Difficultés rencontrées sur la semaine:
 - Mode thinking (`think`, `VCROP_VLM_THINK=false`), détection d'une réponse coupée (`done_reason: "length"`), documentation de la fenêtre de contexte et du choix sans streaming
 - Essai 13 : fenêtre réellement chargée de 4 096 tokens (et non 262 144), prompt d'indexation de 1 600 tokens, `think: true` refusé par `qwen3-vl:8b-instruct` (HTTP 400)
 - Hyperparamètres de la recherche (éléments par image, longueur de la requête, bonus de label) lus dans `.env`, plus aucun réglage en dur dans le code (PR #45)
-- Documentation technique mise à jour : erreurs (502 / 503 / 504) et politique de l'indexation corrigées, API d'indexation et métriques, `Server-Timing`, essais 10 à 13, choix de conception du Bloc B et du stockage
+- Documentation technique mise à jour : erreurs (502 / 503 / 504) et politique de l'indexation corrigées, API d'indexation et métriques, `Server-Timing`, essais 10 à 13, choix de conception du Bloc B et du stockage (PR #46)
+- Limite de génération du VLM (`num_predict: 1500`, `VCROP_VLM_NUM_PREDICT`) contre les boucles de répétition, vérifiée à l'IUT
 
 
 

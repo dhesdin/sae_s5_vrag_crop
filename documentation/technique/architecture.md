@@ -106,7 +106,8 @@ interfaces que le Bloc A consomme.
 - `vlm.py`, `embedding.py` : adaptateurs `OllamaVLM` et `OllamaEmbedding`,
   qui valident leurs entrées puis délèguent au wrapper. `OllamaVLM` envoie
   aussi la température (entre 0 et 1, 0 par défaut), le schéma JSON attendu
-  (`format`) et le mode thinking (`think`), et lève
+  (`format`), le mode thinking (`think`) et le nombre maximal de tokens
+  générés (`num_predict`), et lève
   `OllamaTruncatedResponseError` si la réponse a été coupée
   (`done_reason: "length"`) ;
 - `ollama_wrapper_iut.py` : client HTTP asynchrone (httpx) fourni par l'IUT,

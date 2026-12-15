@@ -54,6 +54,17 @@ Appel réel avec le prompt d'extraction et le schéma, `num_predict: 1` :
 3. **Le thinking ne peut pas être activé avec ce modèle** : l'application envoie `think: false` (`VCROP_VLM_THINK=false`). Avec `true`, chaque image serait refusée en HTTP 400.
 4. **Le même appel a pris 44,7 s, puis 8,3 s** quelques minutes plus tard (génération complète de 176 tokens). Ollama garde en cache le prompt déjà traité (même image, mêmes consignes) : la partie fixe d'environ 24 s de l'essai 12 est le traitement du prompt (image comprise), et elle disparaît quand il est en cache.
 
+## Complément : limite de génération (`num_predict`)
+
+Même jour, branche `feature/vlm-num-predict`, `OllamaVLM` avec le schéma JSON, `think: false`, température 0, image `bench_2.jpg` :
+
+| `num_predict` | Résultat | Durée |
+| --- | --- | --- |
+| 50 | `OllamaTruncatedResponseError` : `answer cut after 50 generated tokens (prompt: 1600 tokens): num_predict (50) or context window reached` | 32,8 s |
+| 1 500 (valeur retenue) | réponse complète et parsable : 178 tokens, 22,8 tokens/s | 8,3 s (prompt en cache) |
+
+Ollama s'arrête exactement à la limite et renvoie `done_reason: "length"`, comme pour une fenêtre pleine : la même détection sert pour les deux cas, et l'image est sautée. Avec 1 500, une réponse correcte (176 à 716 tokens, essai 12) n'est pas touchée.
+
 ## Limites
 
 - Une seule version du serveur (0.33.3) : la fenêtre par défaut peut changer avec la version d'Ollama ou la configuration du serveur (`OLLAMA_CONTEXT_LENGTH`).

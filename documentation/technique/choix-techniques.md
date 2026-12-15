@@ -255,9 +255,10 @@ repris la même convention en deux temps dans ses propres fonctions.
 ### Configuration par variables d'environnement
 
 L'URL du serveur, les noms des modèles (PR #18), la température du VLM
-(PR #33), les délais d'attente (PR #43), le mode thinking (PR #44) et les
+(PR #33), les délais d'attente (PR #43), le mode thinking (PR #44), les
 hyperparamètres de la recherche (`VCROP_ELEMENTS_PER_IMAGE`,
-`VCROP_MAX_QUERY_LENGTH`, `VCROP_LABEL_BONUS`) sont lus depuis `.env` ou
+`VCROP_MAX_QUERY_LENGTH`, `VCROP_LABEL_BONUS`, PR #45) et la limite de
+génération du VLM (`VCROP_VLM_NUM_PREDICT`) sont lus depuis `.env` ou
 l'environnement (`VCROP_*`), avec des valeurs par défaut pour la CI. Aucun
 de ces réglages n'est écrit en dur dans le code qui l'utilise. Une variable
 déjà définie dans l'environnement n'est pas écrasée par `.env`.
@@ -265,8 +266,8 @@ déjà définie dans l'environnement n'est pas écrasée par `.env`.
 Une valeur invalide arrête l'application au démarrage avec le nom de la
 variable : l'erreur est vue tout de suite, pas au premier appel à Ollama ou
 à la première recherche. Sont refusés un délai qui n'est pas un nombre > 0,
-un `VCROP_VLM_THINK` autre que `true` / `false`, un nombre d'éléments ou de
-caractères qui n'est pas un entier ≥ 1, et un bonus négatif. `nan` est
+un `VCROP_VLM_THINK` autre que `true` / `false`, un nombre d'éléments, de
+caractères ou de tokens qui n'est pas un entier ≥ 1, et un bonus négatif. `nan` est
 refusé partout : toute comparaison avec `nan` est fausse, donc un test
 `value <= 0` le laisserait passer ; le code teste `not value > 0`.
 
@@ -315,6 +316,24 @@ avec `VCROP_VLM_MODEL`.
   plus clair que l'erreur de parsing qu'il provoquerait. L'indexation saute
   l'image. C'est l'explication la plus probable de l'échec de `beach_1.jpg` à
   l'essai 10 : une boucle de répétition de plus de 2 500 tokens, JSON coupé.
+- **Limite de génération (`num_predict`)** : `OllamaVLM` envoie
+  `num_predict: 1500` dans les `options` (`VCROP_VLM_NUM_PREDICT`). Ollama
+  s'arrête alors au 1 500e token généré, avec le même `done_reason: "length"`,
+  et l'image est sautée (« answer cut after 1500 generated tokens ...
+  num_predict (1500) or context window reached »). Raisons :
+    - une boucle de répétition est coupée vers 1 min 30 (24 s fixes + 1 500
+      tokens à 22,5 tokens/s) au lieu de remplir la fenêtre, environ 2 min 15 ;
+    - la limite ne dépend plus du serveur : la fenêtre de 4 096 tokens est la
+      valeur par défaut d'Ollama 0.33.3. Si le serveur chargeait la fenêtre
+      complète du modèle (262 144 tokens), une boucle tournerait jusqu'au
+      délai d'attente (300 s) ;
+    - 1 500 laisse une marge de deux fois la plus longue réponse correcte
+      mesurée (716 tokens, essai 12).
+
+    Vérifié sur le serveur de l'IUT avec `bench_2.jpg` : `num_predict: 50`
+    coupe la réponse à 50 tokens et l'image est mise en échec ; avec 1 500,
+    la réponse normale (178 tokens) est inchangée. Si des images correctes
+    sont coupées sur un run complet, augmenter `VCROP_VLM_NUM_PREDICT`.
 - **Mémoire insuffisante (OOM)** : Ollama répond HTTP 500 avec un message
   (`model requires more system memory...`). L'erreur remonte comme
   `OllamaHTTPError` : image sautée à l'indexation, 502 avec le message

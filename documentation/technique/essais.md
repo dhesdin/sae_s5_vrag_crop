@@ -205,6 +205,11 @@ rempli la fenêtre. D'où la détection d'une réponse coupée
 traitement du prompt, image comprise : Ollama le garde en cache, d'où les
 8,3 s à la relance. Les deux modèles tournent sans GPU (`size_vram: 0`).
 
+Limite de génération, vérifiée le même jour sur `bench_2.jpg` : avec
+`num_predict: 50`, la réponse s'arrête à 50 tokens et l'image est mise en
+échec ; avec `num_predict: 1500` (valeur retenue), la réponse normale de 178
+tokens passe sans changement.
+
 ## Limites de ces mesures
 
 - **Petit échantillon** : 10 requêtes, écrites par la même personne qui a
@@ -235,8 +240,8 @@ traitement du prompt, image comprise : Ollama le garde en cache, d'où les
 - Comparer des variantes du texte indexé, par exemple avec et sans l'état.
 - Une reformulation de la requête par un LLM avant l'embedding, pour les
   synonymes (hors périmètre actuel).
-- Limiter la génération du VLM (`num_predict` autour de 1 500 tokens) pour
-  couper une boucle de répétition vers 1 min 30 au lieu de remplir la
-  fenêtre de contexte.
+- Valider la limite de génération du VLM (`num_predict: 1500`, en place
+  depuis le 15/12/2026) sur un run complet des 30 images : aucune réponse
+  correcte ne doit être coupée.
 - Relancer `scripts/manual_eval_search.py` avec et sans le bonus de label
   (`VCROP_LABEL_BONUS=0`) pour mesurer son effet.
