@@ -3,10 +3,11 @@ import { storeToRefs } from 'pinia'
 import { onMounted } from 'vue'
 import AlertComponent from '@/components/AlertComponent.vue'
 import { resumeIndexing, startIndexing } from '@/scripts/indexing'
+import { formatImageMetrics } from '@/scripts/metrics' 
 import { useIndexingStore } from '@/stores/indexing.store'
 
 const indexingStore = useIndexingStore()
-const { state, isRunning, percent, alert } = storeToRefs(indexingStore)
+const { state, isRunning, percent, alert, lastMetrics } = storeToRefs(indexingStore)
 
 // A run may already be in progress (page reloaded during indexing): show it and follow it
 onMounted(resumeIndexing)
@@ -38,6 +39,11 @@ function closeAlert(): void {
     >
       <div class="progress-fill" :style="{ width: `${percent}%` }"></div>
     </div>
+
+
+    <span v-if="isRunning && lastMetrics" class="indexing-metrics">
+      {{ lastMetrics.image }} : {{ formatImageMetrics(lastMetrics) }}
+    </span>
 
     <AlertComponent v-if="alert" :message="alert" @close="closeAlert" />
   </div>
@@ -119,6 +125,11 @@ function closeAlert(): void {
   height: 100%;
   background: linear-gradient(90deg, var(--color-violet), var(--color-accent));
   transition: width 0.6s ease;
+}
+
+.indexing-metrics {
+  color: var(--color-ink-muted);
+  font-size: 0.7rem;
 }
 
 @keyframes pulse {

@@ -11,5 +11,6 @@ export type ChatMessage = {
   content: string
   time: string
   results?: SearchResult[]
+  searchMs?: number | null
   error?: string
 }
