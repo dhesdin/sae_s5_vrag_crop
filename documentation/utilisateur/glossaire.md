@@ -58,3 +58,9 @@ Les mots techniques rencontrés dans ce manuel, expliqués simplement.
 **Texte trouvé**
 :   La phrase écrite par l'IA sur l'élément de la photo le plus proche de
     votre recherche. Elle explique pourquoi la photo a été choisie.
+
+**Token**
+:   Petit morceau de texte (un bout de mot, un mot court ou un signe de
+    ponctuation). L'IA écrit ses descriptions un token après l'autre : la
+    vitesse affichée pendant l'indexation, en « tokens/s », indique combien
+    elle en écrit par seconde. Voir [Préparer les images](indexation.md#3-suivre-la-progression).

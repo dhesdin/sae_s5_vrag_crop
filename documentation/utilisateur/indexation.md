@@ -12,7 +12,7 @@ fichier d'une bibliothèque, pour pouvoir les comparer très vite ensuite.
 
 ```mermaid
 flowchart LR
-    A["Photo"] --> B["L'IA décrit la photo<br/>(1 à 2 minutes)"]
+    A["Photo"] --> B["L'IA décrit la photo<br/>(environ 1 minute)"]
     B --> C["Chaque élément est<br/>rendu comparable"]
     C --> D[("Index")]
     D --> E{"Encore des<br/>photos ?"}
@@ -60,13 +60,21 @@ Le bouton devient gris et affiche **Indexation…**. À sa gauche, un compteur
 indique le nombre de photos traitées sur le total, et une barre de
 progression avance sous le bouton.
 
+Sous la barre, une petite ligne donne des nouvelles de la **dernière photo
+terminée** : son nom, le temps que l'IA a mis à la décrire, et la vitesse
+à laquelle elle a écrit sa description, en *tokens* par seconde (un token
+est un petit morceau de mot, voir le [glossaire](glossaire.md)). Par
+exemple : « car_2.jpg : 51.1 s · 22.7 tokens/s ». C'est une simple
+information : vous n'avez rien à en faire.
+
 ![Indexation en cours : 12 photos traitées sur 30](../images/06-indexation-en-cours.png){ .capture }
 
 !!! tip "Combien de temps ?"
-    Comptez **une à deux minutes par photo**. Lors du dernier essai
-    (09/12/2026, à l'IUT), les 30 photos d'exemple ont pris **environ une
-    heure**. La durée dépend aussi de la charge du serveur de l'IUT, qui
-    est partagé.
+    Comptez **environ une minute par photo**. Lors du dernier essai
+    (15/12/2026, à l'IUT), les 30 photos d'exemple ont pris **environ
+    32 minutes**, soit 55 secondes par photo en moyenne. La durée dépend aussi de la
+    charge du serveur de l'IUT, qui est partagé : un essai précédent, le
+    09/12/2026, avait pris environ une heure.
 
 Pendant ce temps :
 
@@ -79,9 +87,10 @@ Pendant ce temps :
 
 ### 4. Lire le bilan
 
-À la fin, un message apparaît en haut à droite pendant quelques secondes
-(la croix le ferme tout de suite). Celui-ci reprend le bilan réel du
-dernier essai : 29 photos indexées, une en échec.
+À la fin, un message apparaît en haut à droite pendant 10 secondes
+(la croix le ferme tout de suite). Celui-ci est le bilan réel du
+dernier essai : 27 photos indexées, 3 en échec, 55,1 secondes par photo
+en moyenne, à 22,4 tokens par seconde.
 
 ![Message de fin d'indexation](../images/07-indexation-terminee.png){ .capture }
 
@@ -90,20 +99,37 @@ dernier essai : 29 photos indexées, une en échec.
 | « N images indexées » | photos décrites et ajoutées à l'index cette fois-ci |
 | « N déjà présentes » | photos déjà indexées avant, laissées telles quelles |
 | « N en échec » | photos que l'IA n'a pas réussi à décrire (voir plus bas) |
+| « moyenne … par image » | temps moyen mis par l'IA pour décrire une photo, et sa vitesse d'écriture moyenne, calculés sur les photos décrites cette fois-ci |
 
-Les parties à zéro ne sont pas affichées.
+Les parties à zéro ne sont pas affichées. La moyenne n'apparaît pas si
+aucune photo n'a été décrite (par exemple quand elles étaient toutes déjà
+présentes).
 
 ## Si une photo est « en échec »
 
-Il arrive que l'IA ne parvienne pas à décrire une photo : sa réponse est
-incomplète ou illisible. La photo est alors mise de côté et l'indexation
-continue avec les suivantes. Les autres photos sont cherchables
-normalement.
+Il arrive que l'IA ne parvienne pas à décrire une photo. La photo est
+alors mise de côté et l'indexation continue avec les suivantes. Les autres
+photos sont cherchables normalement. Les raisons possibles :
 
-Relancer l'indexation **ne règle généralement pas** le problème : l'IA est
-réglée pour répondre la même chose à chaque fois pour une même photo. Lors
-du dernier essai, la photo en échec a échoué de la même façon à la
-relance. Elle ne sera simplement pas trouvée par la recherche.
+- la réponse de l'IA est incomplète ou illisible ;
+- l'IA s'est mise à tourner en rond et sa description devenait beaucoup
+  trop longue : l'application l'arrête au lieu d'attendre plusieurs
+  minutes pour rien ;
+- le serveur de l'IUT a mis trop de temps à répondre (plus de 5 minutes
+  pour une photo) ;
+- le serveur de l'IUT a répondu par une erreur pour cette photo, par
+  exemple parce qu'il manquait de mémoire à ce moment-là.
+
+**Une relance peut maintenant réussir** : cliquez de nouveau sur
+**Indexer**, seules les photos en échec sont reprises. Une panne du
+serveur (temps dépassé, erreur) est souvent passagère, et l'IA ne tourne
+pas forcément en rond deux fois sur la même photo. Lors du dernier essai
+(15/12/2026), 3 photos étaient en échec car leur description devenait
+trop longue ; à la relance, **les 3 ont été décrites normalement**, en
+une minute environ chacune.
+
+Si la même photo échoue encore après deux ou trois relances, inutile
+d'insister : elle ne sera simplement pas trouvée par la recherche.
 
 ## Si l'indexation s'interrompt
 
@@ -112,7 +138,17 @@ arrêtée en cours de route, par exemple parce que le serveur de l'IUT n'est
 plus joignable. Le message en donne la raison.
 
 Les photos déjà traitées restent dans l'index. Une fois le problème réglé
-(voir [Que faire si…](faq.md)), cliquez de nouveau sur **Indexer** : seules
-les photos manquantes seront traitées.
+(voir [Que faire si…](faq.md#pendant-lindexation)), cliquez de nouveau sur
+**Indexer** : seules les photos manquantes seront traitées.
+
+![Indexation interrompue : modèle introuvable](../images/erreur-modele-indexation.png){ .capture width="400" }
+
+Un cas à part : **« Modèle introuvable sur le serveur Ollama »**. Le
+programme d'IA qui décrit les photos n'est pas installé sur le serveur, ou
+son nom est mal écrit dans la configuration. Toutes les photos
+échoueraient de la même façon, alors l'indexation s'arrête tout de suite.
+Ici, **réessayer ne sert à rien** : l'erreur ne disparaîtra pas toute
+seule. Transmettez le message à la personne qui a installé l'application
+(voir [Que faire si…](faq.md#pendant-lindexation)).
 
 Étape suivante : [Rechercher une image](recherche.md).

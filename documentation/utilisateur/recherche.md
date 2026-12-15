@@ -32,6 +32,14 @@ plus proche à la moins proche.
 
 ![Les 5 photos trouvées pour « un vélo garé contre un mur »](../images/04-resultats.png){ .capture }
 
+Sous la liste, en petit, l'application indique le temps qu'a pris la
+recherche, par exemple **Recherche en 0.27 s**. C'est une simple
+information : vous n'avez rien à en faire. Lors des essais à l'IUT, une
+recherche prenait entre 0,1 et 0,4 s ; la première après le lancement,
+environ 2 s.
+
+![Temps de recherche affiché sous les résultats](../images/recherche-temps.png){ .capture width="560" }
+
 Pour savoir comment lire le rang, le score et le texte de chaque photo,
 voir [Lire les résultats](resultats.md).
 

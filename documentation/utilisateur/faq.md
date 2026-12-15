@@ -2,7 +2,7 @@
 
 Cette page liste les problèmes que vous pouvez rencontrer, avec le message
 exact affiché et la marche à suivre. Ils ont tous été rencontrés pendant le
-projet.
+projet, ou reproduits exprès pendant les essais pour vérifier le message.
 
 ## Pendant une recherche
 
@@ -20,10 +20,82 @@ d'intelligence artificielle de l'IUT (appelé *Ollama*).
 1. Vérifiez que votre ordinateur est connecté au **réseau de l'IUT**. Le
    serveur n'est pas joignable depuis chez vous ni depuis un autre réseau.
 2. Réessayez dans quelques instants : le serveur de l'IUT est partagé et
-   peut être momentanément indisponible. Le même message s'affiche quand
-   il répond par une erreur.
+   peut être momentanément indisponible.
 3. Si l'erreur persiste alors que vous êtes bien à l'IUT, la configuration
    de l'application est peut-être en cause : transmettez la page
+   [Utilisation pour les développeurs](../technique/utilisation-developpeur.md#configuration)
+   à la personne qui a installé l'application.
+
+### « Le serveur Ollama met trop de temps à répondre, réessayer »
+
+![Message « Le serveur Ollama met trop de temps à répondre »](../images/erreur-delai.png){ .capture width="560" }
+
+**Ce que ça veut dire** : le serveur de l'IUT a bien été joint, mais il
+n'a pas répondu dans le temps prévu (10 secondes). Il est sans doute
+très occupé : il est partagé entre plusieurs personnes.
+
+**Que faire** :
+
+1. Relancez la même recherche quelques instants plus tard : la plupart du
+   temps, elle passe.
+2. Si le message revient à chaque recherche, le temps d'attente peut être
+   allongé dans la configuration de l'application
+   (`VCROP_SEARCH_TIMEOUT_S`) : transmettez la page
+   [Utilisation pour les développeurs](../technique/utilisation-developpeur.md#configuration)
+   à la personne qui a installé l'application.
+
+### « Erreur du serveur Ollama (HTTP 500) : … »
+
+![Message « Erreur du serveur Ollama (HTTP 500) »](../images/erreur-ollama-500.png){ .capture width="560" }
+
+**Ce que ça veut dire** : le serveur de l'IUT a reçu la recherche, mais il
+a échoué en la traitant. La fin du message, en anglais, donne la raison
+qu'il a indiquée : sur la capture, il manque de mémoire. Le chiffre
+(ici 500) est le code d'erreur renvoyé par le serveur.
+
+**Que faire** :
+
+1. Réessayez dans quelques minutes : ce genre de panne est souvent
+   passager, par exemple quand le serveur est surchargé.
+2. Si l'erreur persiste, notez le message complet et transmettez-le à la
+   personne qui a installé l'application : il dit au responsable du
+   serveur ce qui ne va pas.
+
+### « Modèle introuvable sur le serveur Ollama : … »
+
+![Message « Modèle introuvable sur le serveur Ollama »](../images/erreur-modele.png){ .capture width="560" }
+
+**Ce que ça veut dire** : le serveur de l'IUT répond, mais le programme
+d'intelligence artificielle que l'application lui demande d'utiliser (le
+*modèle*) n'y est pas installé. Son nom est donné entre guillemets à la
+fin du message, ici `demo`. Soit le nom est mal écrit dans la
+configuration de l'application, soit le modèle a été retiré du serveur.
+
+**Que faire** :
+
+1. **Réessayer ne sert à rien** : l'erreur ne disparaîtra pas toute seule,
+   elle reviendra à chaque recherche tant que la configuration ou le
+   serveur ne sont pas corrigés.
+2. Transmettez le message exact à la personne qui a installé
+   l'application. Elle doit corriger le nom du modèle dans la
+   configuration (`VCROP_EMBEDDING_MODEL`, voir
+   [Utilisation pour les développeurs](../technique/utilisation-developpeur.md#configuration)),
+   ou faire installer le modèle sur le serveur.
+
+### « Réponse invalide du serveur Ollama »
+
+![Message « Réponse invalide du serveur Ollama »](../images/erreur-reponse-invalide.png){ .capture width="560" }
+
+**Ce que ça veut dire** : quelque chose a répondu à l'adresse du serveur
+d'intelligence artificielle, mais l'application ne comprend pas sa
+réponse. Souvent, l'adresse configurée ne mène pas au bon serveur.
+
+**Que faire** :
+
+1. Réessayez une fois : un incident passager sur le réseau peut produire
+   ce message.
+2. S'il revient, l'adresse du serveur dans la configuration est
+   probablement mauvaise (`VCROP_OLLAMA_URL`) : transmettez la page
    [Utilisation pour les développeurs](../technique/utilisation-developpeur.md#configuration)
    à la personne qui a installé l'application.
 
@@ -75,6 +147,8 @@ Les messages d'indexation apparaissent en haut à droite de l'écran.
 | Message | Ce que ça veut dire | Que faire |
 |---|---|---|
 | **Indexation interrompue**, suivi d'une raison | l'indexation s'est arrêtée en route, souvent parce que le serveur de l'IUT n'est plus joignable | réglez le problème (réseau de l'IUT), puis cliquez de nouveau sur **Indexer** : elle reprend où elle s'était arrêtée |
+| **Indexation interrompue** : « Modèle introuvable sur le serveur Ollama : … » | le programme d'IA qui décrit les photos n'est pas installé sur le serveur de l'IUT, ou son nom est mal écrit dans la configuration. L'indexation s'arrête dès la première photo, car toutes les suivantes échoueraient de la même façon | **réessayer ne sert à rien** : transmettez le message à la personne qui a installé l'application (nom du modèle dans `VCROP_VLM_MODEL`, voir [Modèle introuvable](#modele-introuvable-sur-le-serveur-ollama) ci-dessus). Une fois corrigé, cliquez sur **Indexer** : les photos déjà traitées sont gardées |
+| **Indexation interrompue** : « Erreur inattendue : … » | un problème que l'application n'a pas prévu a arrêté l'indexation | cliquez de nouveau sur **Indexer** : elle reprend où elle s'était arrêtée. Si le message revient, notez-le et transmettez-le à la personne qui a installé l'application |
 | **Indexation impossible** : « Dossier dataset absent » | le dossier des photos n'existe pas | vérifiez que le dossier `dataset` est bien dans le dossier de l'application, puis relancez l'application |
 | **Indexation** : « API injoignable (backend lancé ?) » | le moteur ne répond plus | voir [API injoignable](#api-injoignable-backend-lance) ci-dessus |
 | **Indexation terminée** avec « N en échec » | certaines photos n'ont pas pu être décrites | voir [Si une photo est en échec](indexation.md#si-une-photo-est-en-echec) |
