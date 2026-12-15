@@ -26,7 +26,13 @@ async def main():
         raise SystemExit(f"The Ollama server is not reachable at {config.OLLAMA_URL}.")
     
     #  vlm call
-    vlm = OllamaVLM(client=client, model=config.VLM_MODEL, temperature=config.VLM_TEMPERATURE, think=config.VLM_THINK)
+    vlm = OllamaVLM(
+        client=client,
+        model=config.VLM_MODEL,
+        temperature=config.VLM_TEMPERATURE,
+        think=config.VLM_THINK,
+        num_predict=config.VLM_NUM_PREDICT,
+    )
 
     prompt = build_extraction_prompt()
 
