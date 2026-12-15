@@ -1,0 +1,116 @@
+{
+  "valid": {
+    "sujet principal": [
+      ["un parasol au-dessus de deux transats", ["beach_0.jpg"]],
+      ["un banc en bois dans une forêt en automne", ["bench_1.jpg"]],
+      ["un vélo bleu ancien contre un vieux mur", ["bicycle_1.jpg"]],
+      ["une Fiat 500 noire devant un garage", ["car_0.jpg"]],
+      ["une voiture grise garée le long du trottoir", ["car_1.jpg"]],
+      ["un bureau en bois avec un vase et un ordinateur", ["desktop_1.jpg"]],
+      ["un îlot de cuisine avec de la vaisselle", ["kitchen_1.jpg"]],
+      ["un salon avec un canapé d'angle beige", ["livingroom_0.jpg"]],
+      ["un vendeur derrière un étal de fruits", ["market_0.jpg"]],
+      ["un établi de menuisier avec un rabot", ["workbench_0.jpg"]],
+      ["un panneau d'atelier avec des outils accrochés", ["workbench_1.jpg"]]
+    ],
+    "détail secondaire": [
+      ["une bouée gonflable verte", ["beach_1.jpg"]],
+      ["un pot en terre cuite", ["bicycle_0.jpg"]],
+      ["un panneau sens interdit", ["bicycle_1.jpg"]],
+      ["un sac orange", ["bicycle_2.jpg"]],
+      ["une plaque d'immatriculation", ["car_0.jpg", "car_1.jpg", "car_2.jpg"]],
+      ["des lunettes noires", ["desktop_0.jpg"]],
+      ["un bol de myrtilles", ["kitchen_1.jpg"]],
+      ["un kiwi coupé", ["kitchen_2.jpg"]],
+      ["un miroir sur pied", ["livingroom_2.jpg"]],
+      ["un pied à coulisse", ["workbench_2.jpg"]],
+      ["un pouf à motifs", ["livingroom_1.jpg"]]
+    ],
+    "décor": [
+      ["une eau turquoise avec des îlots rocheux", ["beach_0.jpg", "beach_2.jpg"]],
+      ["des dunes avec de la végétation", ["beach_1.jpg"]],
+      ["une pelouse avec des feuilles mortes", ["bench_0.jpg", "bench_1.jpg", "bench_2.jpg"]],
+      ["une façade rose avec une fenêtre à barreaux", ["bicycle_0.jpg"]],
+      ["un mur en pierre avec une grille en fer forgé", ["bicycle_2.jpg"]],
+      ["un bâtiment industriel couvert de graffitis", ["car_2.jpg"]],
+      ["une crédence carrelée blanche", ["kitchen_0.jpg", "kitchen_1.jpg"]],
+      ["des immeubles européens colorés", ["market_1.jpg"]],
+      ["une rue pavée parisienne avec des immeubles en pierre", ["terace_0.jpg"]],
+      ["des étagères en bois avec des bocaux", ["workbench_0.jpg"]],
+      ["des palmiers devant une façade éclairée", ["terace_2.jpg"]]
+    ],
+    "couleur + objet": [
+      ["un vélo bleu", ["bicycle_1.jpg"]],
+      ["une voiture de sport rouge", ["car_2.jpg"]],
+      ["un parasol multicolore", ["beach_1.jpg"]],
+      ["un canapé gris", ["livingroom_1.jpg", "livingroom_2.jpg"]],
+      ["un mug bleu pastel", ["kitchen_1.jpg"]],
+      ["un vase en verre vert", ["desktop_1.jpg"]],
+      ["un vélo violet et blanc", ["terace_1.jpg"]],
+      ["des chaises jaunes", ["terace_2.jpg"]],
+      ["un parasol vert", ["market_2.jpg"]],
+      ["un gobelet turquoise", ["workbench_2.jpg"]],
+      ["un auvent vert", ["market_1.jpg"]]
+    ],
+    "synonyme ou paraphrase": [
+      ["un deux-roues motorisé", ["car_0.jpg", "terace_2.jpg"]],
+      ["une chaise longue", ["beach_0.jpg"]],
+      ["une bicyclette", ["bicycle_0.jpg", "bicycle_1.jpg", "bicycle_2.jpg", "terace_0.jpg", "terace_1.jpg"]],
+      ["une automobile", ["car_0.jpg", "car_1.jpg", "car_2.jpg"]],
+      ["un sofa", ["livingroom_0.jpg", "livingroom_1.jpg", "livingroom_2.jpg"]],
+      ["un laptop", ["desktop_0.jpg", "desktop_1.jpg", "desktop_2.jpg"]],
+      ["un appareil pour faire chauffer l'eau", ["kitchen_0.jpg"]],
+      ["des outils de bricolage", ["workbench_0.jpg", "workbench_1.jpg", "workbench_2.jpg"]],
+      ["un marchand de fruits et légumes", ["market_0.jpg", "market_1.jpg", "market_2.jpg"]],
+      ["une lanterne de rue", ["bicycle_2.jpg"]],
+      ["un siège en bois dans un parc", ["bench_0.jpg", "bench_1.jpg", "bench_2.jpg"]]
+    ]
+  },
+  "invalid": {
+    "charabia": [
+      "azerty qsdf",
+      "blorp zix kwa",
+      "xkcd qwerty uiop",
+      "lorem ipsum dolor sit amet",
+      "fjdkslqm",
+      "zzzz yyyy",
+      "gloubi boulga",
+      "aaaaaaaaaa",
+      "qsdfghjklm wxcvbn",
+      "brzk plokt",
+      "ndfjk oizer pqm",
+      "trululu pouet"
+    ],
+    "hors sujet": [
+      "facture EDF",
+      "théorème de Pythagore",
+      "la démocratie",
+      "recette de la blanquette de veau",
+      "les impôts sur le revenu",
+      "la mélancolie",
+      "un mot de passe oublié",
+      "la Révolution française",
+      "comment réparer un bug Python",
+      "l'inflation en zone euro",
+      "le sens de la vie",
+      "horaires de train Paris Lyon"
+    ],
+    "objet réel absent": [
+      "une girafe",
+      "un éléphant",
+      "la tour Eiffel",
+      "un sous-marin",
+      "un avion de ligne",
+      "un piano à queue",
+      "un chat noir",
+      "un chien",
+      "une montgolfière",
+      "une pizza",
+      "une guitare électrique",
+      "un voilier",
+      "un astronaute",
+      "un dinosaure"
+    ],
+    "très court ou bizarre": ["a", "?", "1234", "😀", "...", "le", "ok", "!!!", "x", "42"]
+  }
+}
