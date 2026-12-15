@@ -91,4 +91,28 @@ métrique reste L2² et les vecteurs de norme 1.
 
 Ces deux points sont des pistes de travail pour le Bloc B.
 
-<!-- TODO (Frédéric) : compléter avec les choix de conception du stockage. -->
+## Choix de conception
+
+- **ChromaDB en mode persistant** (`PersistentClient`) : pas de serveur à
+  lancer, l'index est un dossier. Il se monte tel quel dans le conteneur
+  Docker et se supprime pour repartir de zéro.
+- **Une interface réduite à trois méthodes** (`add`, `query`, `exists`) :
+  c'est tout ce dont le Bloc A a besoin. Il ne dépend pas de ChromaDB, et
+  ses tests utilisent un faux index en mémoire.
+- **`upsert` plutôt que `add`** : vérifié avec ChromaDB 1.5.9, un second
+  `add` sur un id existant est ignoré sans erreur, et l'ancienne entrée
+  reste. Avec `upsert`, réindexer une image remplace bien ses entrées.
+- **`exists` sans charger le vecteur** (`get(ids=[id], include=[])`) :
+  appelé pour chaque image au début de l'indexation (entrée `nom:main`),
+  il doit rester rapide. Relancer l'indexation sur les 30 images déjà
+  indexées prend 0,14 s (essai 7).
+- **Vérification stricte des nombres** (`type(x) in (int, float)` et non
+  `isinstance`) : `True` et `False` sont des `int` en Python, donc
+  `isinstance` laisserait passer un vecteur de booléens.
+- **`similarity` calculée dans l'adaptateur** : l'API et le front n'ont pas
+  à connaître la métrique de ChromaDB. Si la métrique change, seul
+  `_distance_to_similarity` est à modifier.
+- **Métadonnées à plat** : ChromaDB n'accepte que des valeurs simples
+  (texte, nombre, booléen) et refuse un dictionnaire imbriqué
+  (`ValueError`). La boîte englobante est donc écrite en quatre champs
+  `bbox_*`, avec `has_bbox` pour filtrer les objets qui en ont une.
