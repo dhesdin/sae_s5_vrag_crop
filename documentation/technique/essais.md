@@ -128,6 +128,83 @@ La température 0 est donc gardée par défaut. Une seule image a été testée,
 et l'index de `data/chroma` utilisé par les autres essais a été construit
 avant ce réglage.
 
+## 8. Indexation complète depuis le bouton (09/12/2026)
+
+Sortie : `essai-10-indexation-bouton.md`. Bouton « Indexer » de
+l'interface, application dans Docker, température 0, index vide au départ.
+
+| Mesure | Valeur |
+|---|---|
+| Images indexées | 29 sur 30 |
+| Échec | `beach_1.jpg` : JSON invalide après 387 lignes |
+| Durée totale | environ 1 heure |
+| Temps par image | moyenne 123,9 s, médiane 103,3 s, de 57,8 s à 329,5 s |
+
+`beach_1.jpg` a échoué sur une boucle de répétition : le VLM a énuméré des
+objets jusqu'à ce que le JSON soit coupé. À la relance, les 29 images
+indexées sont sautées et `beach_1.jpg` échoue au même caractère : à
+température 0, relancer ne change rien. Une recherche lancée pendant
+l'indexation a répondu normalement. Le temps moyen est 2,4 fois celui du
+§2, sans qu'on puisse dire si la cause est la charge du serveur ou des
+réponses plus longues : les tokens n'étaient pas encore mesurés.
+
+## 9. Réaction aux erreurs d'Ollama (14/12/2026)
+
+Sortie : `essai-11-erreurs-ollama.md`. Un faux serveur Ollama
+(`scripts/fake_ollama_error.py`) répond toujours la même erreur ; tout le
+reste est réel (Docker, API, front, index).
+
+| Panne | Recherche | Indexation |
+|---|---|---|
+| HTTP 500 (mémoire insuffisante) | 502, « Erreur du serveur Ollama (HTTP 500) : model requires more system memory... » | l'image est sautée, le run va au bout |
+| HTTP 404 (modèle introuvable) | 502, « Modèle introuvable sur le serveur Ollama : ... » | le run s'arrête, même message |
+| serveur arrêté | 503, « Serveur Ollama injoignable (réseau IUT requis) » | non testé |
+
+Aucune panne ne fait planter l'application, et chaque message nomme la
+cause. Le délai dépassé (504) n'a pas été montré en direct : il est couvert
+par les tests automatiques. Le message d'erreur du faux serveur a été écrit
+par nous, au format d'Ollama.
+
+## 10. Métriques d'inférence (15/12/2026)
+
+Sortie : `essai-12-metriques-inference.md`. 4 images retirées de l'index
+puis réindexées par le bouton, avec la sortie structurée.
+
+| Image | Durée | Tokens générés | Tokens/s |
+|---|---|---|---|
+| `bench_2.jpg` | 32,5 s | 176 | 22,8 |
+| `bicycle_0.jpg` | 37,8 s | 323 | 22,7 |
+| `car_0.jpg` | 49,6 s | 556 | 22,3 |
+| `beach_1.jpg` | 57,2 s | 716 | 22,1 |
+| **Moyenne** | **44,3 s** | **443** | **22,5** |
+
+La vitesse de génération est stable : une image prend environ **24 s fixes
++ tokens ÷ 22,5**. `beach_1.jpg`, en échec au §8, s'indexe maintenant : la
+sortie structurée (PR #40) est l'explication la plus probable. Recherche :
+1,84 s pour la première après le démarrage du backend, 0,12 s ensuite
+(en-tête `Server-Timing`).
+
+## 11. Paramètres des modèles (15/12/2026)
+
+Sortie : `essai-13-parametres-ollama.md`. Lecture de `/api/show` et
+`/api/ps` sur le serveur de l'IUT (Ollama 0.33.3).
+
+| Mesure | Valeur |
+|---|---|
+| Dimension des embeddings | 768 |
+| Fenêtre de contexte du VLM réellement chargée | 4 096 tokens (le modèle en accepte 262 144) |
+| Fenêtre de l'embedding | 2 048 tokens |
+| Prompt d'indexation (image + consignes + schéma) | 1 600 tokens |
+| `think: true` | refusé, HTTP 400 « does not support thinking » |
+| Même appel au VLM, relancé quelques minutes après | 44,7 s, puis 8,3 s |
+
+Il reste environ 2 500 tokens pour la réponse, alors qu'une réponse normale
+en fait 176 à 716 : la boucle de `beach_1.jpg` au §8 a très probablement
+rempli la fenêtre. D'où la détection d'une réponse coupée
+(`done_reason: "length"`). Les 24 s fixes du §10 correspondent au
+traitement du prompt, image comprise : Ollama le garde en cache, d'où les
+8,3 s à la relance. Les deux modèles tournent sans GPU (`size_vram: 0`).
+
 ## Limites de ces mesures
 
 - **Petit échantillon** : 10 requêtes, écrites par la même personne qui a
@@ -145,6 +222,11 @@ avant ce réglage.
 - **Évaluation non relancée** : le 9 sur 10 a été mesuré avant le bonus de
   label (0,1, valeur arbitraire) et avant la température 0. Leur effet sur
   ce score n'a pas été mesuré.
+- **Métriques sur 4 images seulement** : les 22,5 tokens/s et les 24 s
+  fixes du §10 sont à confirmer sur un run complet des 30 images.
+- **Serveur partagé** : les durées dépendent de la charge du serveur de
+  l'IUT et du cache d'Ollama (§11) ; deux runs ne sont comparables qu'à
+  charge égale.
 
 ## Pistes non testées
 
@@ -153,3 +235,8 @@ avant ce réglage.
 - Comparer des variantes du texte indexé, par exemple avec et sans l'état.
 - Une reformulation de la requête par un LLM avant l'embedding, pour les
   synonymes (hors périmètre actuel).
+- Limiter la génération du VLM (`num_predict` autour de 1 500 tokens) pour
+  couper une boucle de répétition vers 1 min 30 au lieu de remplir la
+  fenêtre de contexte.
+- Relancer `scripts/manual_eval_search.py` avec et sans le bonus de label
+  (`VCROP_LABEL_BONUS=0`) pour mesurer son effet.
