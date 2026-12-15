@@ -34,6 +34,7 @@ class IndexingState:
     indexed: int = 0
     skipped: int = 0
     failed: list[dict] = field(default_factory=list)  # [{"image": name, "reason": why}]
+    metrics: list[dict] = field(default_factory=list)  # [{"image", "duration_s", "generated_tokens", "tokens_per_second"}]
     error: str | None = None  # message shown to the user when status is "error"
 
     def update(self, progress: dict) -> None:
@@ -41,6 +42,7 @@ class IndexingState:
         self.indexed = len(progress["indexed"])
         self.skipped = len(progress["skipped"])
         self.failed = [{"image": name, "reason": reason} for name, reason in progress["failed"]]
+        self.metrics = list(progress["metrics"])
         self.done = self.indexed + self.skipped + len(self.failed)
 
     def to_dict(self) -> dict:

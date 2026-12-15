@@ -21,6 +21,7 @@ def test_initial_state_is_idle():
         "indexed": 0,
         "skipped": 0,
         "failed": [],
+        "metrics": [],
         "error": None,
     }
 
@@ -29,7 +30,7 @@ def test_initial_state_is_idle():
 def test_update_copies_counts_of_partial_result():
     state = IndexingState()
 
-    state.update({"indexed": ["a.jpg", "b.jpg"], "skipped": ["c.jpg"], "failed": [("d.jpg", "bad json")]})
+    state.update({"indexed": ["a.jpg", "b.jpg"], "skipped": ["c.jpg"], "failed": [("d.jpg", "bad json")], "metrics": []})
 
     assert state.indexed == 2
     assert state.skipped == 1
@@ -40,13 +41,15 @@ def test_update_copies_counts_of_partial_result():
 # the state does not keep a reference to the dict index_dataset keeps filling
 def test_update_is_not_changed_by_later_progress():
     state = IndexingState()
-    progress = {"indexed": ["a.jpg"], "skipped": [], "failed": []}
+    progress = {"indexed": ["a.jpg"], "skipped": [], "failed": [], "metrics": [{"image": "a.jpg", "duration_s": 42.0}]}
 
     state.update(progress)
     progress["indexed"].append("b.jpg")  # index_dataset goes on, without calling update yet
+    progress["metrics"].append({"image": "b.jpg", "duration_s": 50.0})
 
     assert state.indexed == 1
     assert state.done == 1
+    assert state.metrics == [{"image": "a.jpg", "duration_s": 42.0}]
 
 
 # two states do not share the same failed list (the default_factory trap)
