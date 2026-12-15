@@ -4,7 +4,7 @@ from unittest.mock import create_autospec
 import pytest
 
 from v_crop_rag.ollama_client.base import GenerationMetrics
-from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaGenerateResult, OllamaWrapper
+from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaGenerateResult, OllamaTruncatedResponseError, OllamaWrapper
 from v_crop_rag.ollama_client.vlm import OllamaVLM
 
 
@@ -152,3 +152,56 @@ async def test_generate_with_metrics_without_measures_gives_empty_metrics():
 
     assert text == "Description de l'image"
     assert metrics == GenerationMetrics()
+
+
+# think is sent to Ollama only when chosen (None = model default)
+@pytest.mark.asyncio
+async def test_generate_sends_think_when_set():
+    client = create_autospec(OllamaWrapper, instance=True)
+    client.generate_with_image.return_value = OllamaGenerateResult(response="ok")
+    vlm = OllamaVLM(client=client, model="qwen3-vl:instruct", think=False)
+    image = Path("image.jpg")
+
+    await vlm.generate(prompt="Décris cette image", image=image)
+
+    client.generate_with_image.assert_awaited_once_with(
+        model="qwen3-vl:instruct", prompt="Décris cette image", image=image, options={"temperature": 0.0}, think=False
+    )
+
+
+def test_think_is_readable():
+    client = create_autospec(OllamaWrapper, instance=True)
+    vlm = OllamaVLM(client=client, model="qwen3-vl:instruct", think=True)
+
+    assert vlm.think is True
+
+
+# "false" (a string) would be sent as is and refused by Ollama: checked before any call
+@pytest.mark.parametrize("think", ["false", 0, 1])
+def test_think_must_be_a_bool_or_none(think):
+    client = create_autospec(OllamaWrapper, instance=True)
+
+    with pytest.raises(TypeError):
+        OllamaVLM(client=client, model="qwen3-vl:instruct", think=think)
+
+
+# done_reason "length": the context window (or num_predict) was full, the JSON is cut
+@pytest.mark.asyncio
+async def test_truncated_answer_raises_truncated_response_error():
+    client = create_autospec(OllamaWrapper, instance=True)
+    client.generate_with_image.return_value = OllamaGenerateResult(
+        response='{"main_subject": "un vélo", "detected_objects": [{"label": "ro', done_reason="length", prompt_eval_count=1600, eval_count=2496
+    )
+    vlm = OllamaVLM(client=client, model="qwen3-vl:instruct")
+
+    with pytest.raises(OllamaTruncatedResponseError, match="2496 generated tokens"):
+        await vlm.generate(prompt="Décris cette image", image=Path("image.jpg"))
+
+
+@pytest.mark.asyncio
+async def test_complete_answer_is_returned():
+    client = create_autospec(OllamaWrapper, instance=True)
+    client.generate_with_image.return_value = OllamaGenerateResult(response="{}", done_reason="stop")
+    vlm = OllamaVLM(client=client, model="qwen3-vl:instruct")
+
+    assert await vlm.generate(prompt="Décris cette image", image=Path("image.jpg")) == "{}"
