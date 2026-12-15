@@ -2,9 +2,8 @@
 import type { Alert } from '@/models/Alert.ts'
 import { onMounted, onUnmounted } from 'vue'
 
-defineProps<{
-  message: Alert
-}>()
+// durationMs: time before the alert closes by itself
+const props = withDefaults(defineProps<{ message: Alert; durationMs?: number }>(), { durationMs: 3000 })
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -13,10 +12,10 @@ const emit = defineEmits<{
 let timer: number | null = null
 
 onMounted(() => {
-  // Disparaît automatiquement après 3 secondes
+  // Disparaît automatiquement après durationMs (3 s par défaut)
   timer = window.setTimeout(() => {
     emit('close')
-  }, 3000)
+  }, props.durationMs)
 })
 
 onUnmounted(() => {

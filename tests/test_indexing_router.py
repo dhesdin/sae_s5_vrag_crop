@@ -32,6 +32,17 @@ def test_get_returns_failed_images(monkeypatch, client):
     assert response.json()["failed"] == [{"image": "a.jpg", "reason": "bad json"}]
 
 
+# the VLM measures of each indexed image reach the front, field by field
+def test_get_returns_metrics_of_indexed_images(monkeypatch, client):
+    metrics = [{"image": "a.jpg", "duration_s": 42.0, "generated_tokens": 840, "tokens_per_second": 20.0}]
+    done = IndexingState(status="done", done=1, total=1, indexed=1, metrics=metrics).to_dict()
+    monkeypatch.setattr(indexingRouter, "get_indexing_state", lambda: done)
+
+    response = client.get("/indexing/")
+
+    assert response.json()["metrics"] == metrics
+
+
 # POST starts the run and answers at once with 202 and the running state
 def test_post_starts_indexing_and_returns_202(monkeypatch, client):
     calls = []

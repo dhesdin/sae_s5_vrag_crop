@@ -3,6 +3,7 @@ from unittest.mock import create_autospec
 
 import pytest
 
+from v_crop_rag.ollama_client.base import GenerationMetrics
 from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaGenerateResult, OllamaWrapper
 from v_crop_rag.ollama_client.vlm import OllamaVLM
 
@@ -124,3 +125,30 @@ def test_output_schema_must_be_dict():
 
     with pytest.raises(TypeError):
         OllamaVLM(client=client, model="qwen3-vl:instruct", output_schema="json")
+
+
+@pytest.mark.asyncio
+async def test_generate_with_metrics_returns_text_and_ollama_measures():
+    client = create_autospec(OllamaWrapper, instance=True)
+    client.generate_with_image.return_value = OllamaGenerateResult(
+        response="Description de l'image", total_duration=6_500_000_000, eval_count=120, eval_duration=4_000_000_000
+    )
+    vlm = OllamaVLM(client=client, model="qwen3-vl:instruct")
+
+    text, metrics = await vlm.generate_with_metrics(prompt="Décris cette image", image=Path("image.jpg"))
+
+    assert text == "Description de l'image"
+    assert metrics == GenerationMetrics(duration_s=6.5, generated_tokens=120, tokens_per_second=30.0)
+
+
+# an Ollama answer without measures must still give the text, with empty metrics
+@pytest.mark.asyncio
+async def test_generate_with_metrics_without_measures_gives_empty_metrics():
+    client = create_autospec(OllamaWrapper, instance=True)
+    client.generate_with_image.return_value = OllamaGenerateResult(response="Description de l'image")
+    vlm = OllamaVLM(client=client, model="qwen3-vl:instruct")
+
+    text, metrics = await vlm.generate_with_metrics(prompt="Décris cette image", image=Path("image.jpg"))
+
+    assert text == "Description de l'image"
+    assert metrics == GenerationMetrics()

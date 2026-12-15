@@ -4,7 +4,7 @@ import pytest
 from chromadb.api.types import validate_metadata
 
 from v_crop_rag.config import ELEMENTS_PER_IMAGE
-from v_crop_rag.ollama_client.base import BaseEmbedding, BaseVLM
+from v_crop_rag.ollama_client.base import BaseEmbedding, BaseVLM, GenerationMetrics
 from v_crop_rag.ollama_client.ollama_wrapper_iut import (
     OllamaConnectionError,
     OllamaHTTPError,
@@ -127,9 +127,9 @@ async def test_return_value_equals_number_of_adds():
     embedding = FakeEmbedding()
     index = FakeIndex()
 
-    result = await index_image(Path("photo"), vlm, embedding, index)
+    count, _ = await index_image(Path("photo"), vlm, embedding, index)
 
-    assert result == len(index.added)
+    assert count == len(index.added)
 
 
 # an object with nothing to embed is skipped, the next object keeps its original index
@@ -326,6 +326,10 @@ class DownVLM(BaseVLM):
         raise OllamaConnectionError("server down")
 
 
+# measures of a fake VLM, which cannot measure its generations
+NO_METRICS = {"duration_s": None, "generated_tokens": None, "tokens_per_second": None}
+
+
 # every image is indexed and listed, nothing fails
 @pytest.mark.asyncio
 async def test_index_dataset_indexes_every_image():
@@ -333,7 +337,12 @@ async def test_index_dataset_indexes_every_image():
 
     result = await index_dataset([Path("a.jpg"), Path("b.jpg")], vlm, FakeEmbedding(), FakeIndex())
 
-    assert result == {"indexed": ["a.jpg", "b.jpg"], "skipped": [], "failed": []}
+    assert result == {
+        "indexed": ["a.jpg", "b.jpg"],
+        "skipped": [],
+        "failed": [],
+        "metrics": [{"image": "a.jpg", **NO_METRICS}, {"image": "b.jpg", **NO_METRICS}],
+    }
 
 
 # call twice to check that already indexed images are skipped
@@ -346,7 +355,7 @@ async def test_index_dataset_skips_already_indexed_images():
     await index_dataset(images, vlm, FakeEmbedding(), index)
     result = await index_dataset(images, vlm, FakeEmbedding(), index)
 
-    assert result == {"indexed": [], "skipped": ["a.jpg", "b.jpg"], "failed": []}
+    assert result == {"indexed": [], "skipped": ["a.jpg", "b.jpg"], "failed": [], "metrics": []}
 
 
 # a bad VLM answer does not stop the run: both images are listed as failed
@@ -595,3 +604,21 @@ async def test_search_ranks_label_match_first():
     labelled.metadata["label"] = "vélo"
     found = await search_image("un vélo", FakeEmbedding(), FakeIndex([close, labelled]))
     assert [row["image"] for row in found] == ["b.jpg", "a.jpg"]
+
+
+class MeasuredVLM(FakeVLM):
+    """Fake VLM that also gives the measures of its generation, like OllamaVLM."""
+
+    async def generate_with_metrics(self, prompt, image):
+        return await self.generate(prompt, image), GenerationMetrics(duration_s=42.0, generated_tokens=840, tokens_per_second=20.0)
+
+
+# the VLM measures come out in the result, for the indexed images only (a skipped image costs no generation)
+@pytest.mark.asyncio
+async def test_index_dataset_keeps_vlm_metrics_of_indexed_images():
+    index = FakeIndex()
+    await index_dataset([Path("a.jpg")], MeasuredVLM(build_description_json()), FakeEmbedding(), index)
+
+    result = await index_dataset([Path("a.jpg"), Path("b.jpg")], MeasuredVLM(build_description_json()), FakeEmbedding(), index)
+
+    assert result["metrics"] == [{"image": "b.jpg", "duration_s": 42.0, "generated_tokens": 840, "tokens_per_second": 20.0}]

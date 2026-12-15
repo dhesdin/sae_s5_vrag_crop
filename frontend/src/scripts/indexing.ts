@@ -2,6 +2,7 @@ import type { Alert } from '@/models/Alert'
 import type { IndexingStatus } from '@/models/IndexingStatus'
 import { useIndexingStore } from '@/stores/indexing.store'
 import { API_URL } from './api'
+import { formatMeanMetrics } from './metrics'
 
 // One image takes ~45 s with the IUT model: asking every 2 s is more than enough
 const POLL_INTERVAL_MS = 2000
@@ -18,6 +19,9 @@ function endMessage(state: IndexingStatus): Alert {
   const parts = [`${state.indexed} image${plural(state.indexed)} indexée${plural(state.indexed)}`]
   if (state.skipped > 0) parts.push(`${state.skipped} déjà présente${plural(state.skipped)}`)
   if (state.failed.length > 0) parts.push(`${state.failed.length} en échec`)
+
+  const mean = formatMeanMetrics(state.metrics)
+  if (mean) parts.push(`moyenne ${mean} par image`)
 
   return { title: 'Indexation terminée', content: parts.join(', ') }
 }

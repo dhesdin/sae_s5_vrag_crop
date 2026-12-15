@@ -16,5 +16,8 @@ export const useIndexingStore = defineStore('indexing', () => {
     return Math.round((100 * state.value.done) / state.value.total)
   })
 
-  return { state, alert, isRunning, percent }
+  // Measures of the last image indexed in this run, null before the first one
+  const lastMetrics = computed(() => state.value?.metrics.at(-1) ?? null)
+
+  return { state, alert, isRunning, percent, lastMetrics }
 })

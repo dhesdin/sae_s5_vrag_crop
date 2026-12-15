@@ -56,7 +56,7 @@ async def main() -> None:
     # index the same image twice
     for iteration in (1, 2):
         start = time.perf_counter()
-        count = await index_image(image_path=IMAGE_PATH, vlm=vlm, embedding=embedding, index=index)
+        count, _ = await index_image(image_path=IMAGE_PATH, vlm=vlm, embedding=embedding, index=index)
         print("Iteration", iteration, ":", count, "entries in", time.perf_counter() - start, "seconds")
 
         # what the index contains after this pass

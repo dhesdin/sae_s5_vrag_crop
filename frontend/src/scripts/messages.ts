@@ -1,6 +1,7 @@
 import { useMessagesStore } from '../stores/messages.store'
 import type { SearchResult } from '@/models/ChatMessage'
 import { API_URL } from './api'
+import { searchDurationMs } from './metrics'
 
 // Our own wording for the known statuses, clearer than the backend detail
 const ERRORS_BY_STATUS: Record<number, string> = {
@@ -23,7 +24,7 @@ async function readDetail(response: Response): Promise<string | null> {
 
 async function errorMessage(response: Response): Promise<string> {
   const detail = await readDetail(response)
-  return ERRORS_BY_STATUS[response.status] ?? detail ?? `Erreur du serveur (502) ${response.status}`
+  return ERRORS_BY_STATUS[response.status] ?? detail ?? `Erreur du serveur (${response.status})`
 }
 
 // Unique ids even when two messages are added in the same millisecond
@@ -58,7 +59,7 @@ export async function sendMessage(message: string): Promise<void> {
 
     const results: SearchResult[] = await response.json()
     const content = results.length ? `${results.length} image(s) trouvée(s)` : 'Aucune image trouvée'
-    messagesStore.addMessage({ id: newId(), sender: '1', content, time: now(), results })
+    messagesStore.addMessage({ id: newId(), sender: '1', content, time: now(), results, searchMs: searchDurationMs(response) })
   } catch {
     // fetch only throws on network errors (backend down, CORS refused...)
     messagesStore.addMessage({ id: newId(), sender: '1', content: '', time: now(), error: 'API injoignable (backend lancé ?)' })

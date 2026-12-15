@@ -8,11 +8,12 @@
         <span class="rank">#{{ r.rank }}</span>
         <img :src="`${API_URL}/dataset/${r.image}`" :alt="r.matched" loading="lazy" />
         <div class="result-info">
-          <span class="score">Score : {{ r.similarity.toFixed(2) }}</span>
+            <span class="score" title="Similarité cosinus brute (de -1 à 1)">Score : {{ r.similarity.toFixed(2) }}</span>
           <span class="matched">{{ r.matched }}</span>
         </div>
       </li>
     </ol>
+    <span v-if="response.searchMs != null" class="metrics">Recherche en {{ (response.searchMs / 1000).toFixed(2) }} s</span>
     <span class="date">{{ response.time }}</span>
   </div>
 </template>
@@ -74,6 +75,11 @@ defineProps<{
   color: var(--color-ink-muted);
   font-size: .8rem;
   overflow-wrap: break-word;
+}
+
+.metrics {
+  color: var(--color-ink-muted);
+  font-size: 0.7rem;
 }
 
 .error { color: #b42318; }
