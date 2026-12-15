@@ -1,10 +1,11 @@
 import re
 import time
 from collections.abc import Callable
+from dataclasses import asdict
 from pathlib import Path
 
 from v_crop_rag.config import ELEMENTS_PER_IMAGE, MAX_QUERY_LENGTH
-from v_crop_rag.ollama_client.base import BaseEmbedding, BaseVLM
+from v_crop_rag.ollama_client.base import BaseEmbedding, BaseVLM, GenerationMetrics
 from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaHTTPError, OllamaModelNotFoundError, OllamaTimeoutError
 from v_crop_rag.service.parsing import VLMResponseParsingError, parse_vlm_response
 from v_crop_rag.service.prompts import build_extraction_prompt
@@ -21,7 +22,7 @@ def _main_entry_id(image_path: Path) -> str:
     return f"{image_path.stem}:main"
 
 
-async def index_image(image_path: Path, vlm: BaseVLM, embedding: BaseEmbedding, index: BaseVectorIndex) -> int:
+async def index_image(image_path: Path, vlm: BaseVLM, embedding: BaseEmbedding, index: BaseVectorIndex) -> tuple[int, GenerationMetrics]:
     """
     Describe one image with the VLM, then embed and index its background,
     each detected object, and finally its main subject.
@@ -34,7 +35,7 @@ async def index_image(image_path: Path, vlm: BaseVLM, embedding: BaseEmbedding, 
         embedding (BaseEmbedding): Embedding model used to vectorize text.
         index (BaseVectorIndex): The vector index where embeddings will be stored.
     Returns:
-        int: number of entries written to the index.
+        tuple[int, GenerationMetrics]: number of entries written to the index, and the measures of the VLM generation.
     Raises:
         ValueError: if the VLM returns an empty main_subject, since without it the ":main"
             completion marker entry cannot be created.
@@ -47,7 +48,7 @@ async def index_image(image_path: Path, vlm: BaseVLM, embedding: BaseEmbedding, 
     # ==== PROMPT && RESPONSE ==== #
     # ask the VLM to describe the image as structured JSON
     prompt = build_extraction_prompt()
-    raw_response = await vlm.generate(prompt=prompt, image=image_path)
+    raw_response, metrics = await vlm.generate_with_metrics(prompt=prompt, image=image_path)
 
     # ==== PARSING RESPONSE ==== #
     # turn the raw JSON text into a typed ImageDescription (main_subject, background, detected_objects)
@@ -102,7 +103,7 @@ async def index_image(image_path: Path, vlm: BaseVLM, embedding: BaseEmbedding, 
     for entry_id, vector, metadata in entries:
         index.add(id=entry_id, vector=vector, metadata=metadata)
 
-    return len(entries)
+    return len(entries), metrics
 
 
 async def index_dataset(
@@ -134,11 +135,13 @@ async def index_dataset(
             "indexed": list of names of successfully indexed images.
             "skipped": list of names of images that were already indexed.
             "failed": list of tuples with the name and reason for each skipped image.
+            "metrics": list of dicts with the image name and the VLM measures, for each indexed image.
     """
     indexed = []  # names of the indexed images
     skipped = []  # names of the images already fully indexed
     failed = []  # (name, reason) of the skipped imagesges
-    result = {"indexed": indexed, "skipped": skipped, "failed": failed}
+    metrics = []  # {"image", "duration_s", "generated_tokens", "tokens_per_second"} of each indexed image
+    result = {"indexed": indexed, "skipped": skipped, "failed": failed, "metrics": metrics}
 
     for image_path in image_paths:
         if index.exists(_main_entry_id(image_path)):
@@ -149,8 +152,9 @@ async def index_dataset(
             continue
         start = time.perf_counter()
         try:
-            await index_image(image_path=image_path, vlm=vlm, embedding=embedding, index=index)
+            _, image_metrics = await index_image(image_path=image_path, vlm=vlm, embedding=embedding, index=index)
             indexed.append(image_path.name)
+            metrics.append({"image": image_path.name, **asdict(image_metrics)})
             print(image_path.name, "indexed in", time.perf_counter() - start, "seconds")
 
         except OllamaModelNotFoundError:
