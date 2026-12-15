@@ -4,7 +4,7 @@ import asyncio
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from v_crop_rag.config import EMBEDDING_MODEL, OLLAMA_URL, VLM_MODEL, VLM_TEMPERATURE
+from v_crop_rag.config import EMBEDDING_MODEL, INDEXING_TIMEOUT_S, OLLAMA_URL, VLM_MODEL, VLM_TEMPERATURE
 from v_crop_rag.ollama_client.base import BaseEmbedding, BaseVLM
 from v_crop_rag.ollama_client.embedding import OllamaEmbedding
 from v_crop_rag.ollama_client.ollama_wrapper_iut import OllamaConnectionError, OllamaModelNotFoundError, OllamaWrapper
@@ -15,9 +15,6 @@ from v_crop_rag.service.schemas import ImageDescription
 from v_crop_rag.service.search_service import CHROMA_PATH, COLLECTION_NAME
 from v_crop_rag.storage.base import BaseVectorIndex
 from v_crop_rag.storage.chroma import ChromaVectorIndex
-
-# a VLM call takes ~45 s, the first one more than 60 s (IUT, 10/11): far above the 10 s of the search
-INDEXING_TIMEOUT_S = 300
 
 
 class IndexingAlreadyRunningError(Exception):

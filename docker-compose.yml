@@ -16,6 +16,8 @@ services:
       - VCROP_VLM_MODEL
       - VCROP_EMBEDDING_MODEL
       - VCROP_VLM_TEMPERATURE
+      - VCROP_SEARCH_TIMEOUT_S
+      - VCROP_INDEXING_TIMEOUT_S
 
   frontend:
     build:
