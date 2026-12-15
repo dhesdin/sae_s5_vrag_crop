@@ -75,6 +75,9 @@ Difficultés rencontrées sur la semaine:
 ## 15/12/26
 - Métriques d'inférence : temps et tokens/s du VLM à l'indexation, temps de recherche (`Server-Timing`), affichés dans l'interface
 - Essai 12 : vitesse stable de 22,5 tokens/s, environ 24 s fixes par image ; `beach_1.jpg` s'indexe désormais grâce à la sortie structurée
+- Délais d'attente d'Ollama configurables dans `.env` (PR #43)
+- Mode thinking (`think`, `VCROP_VLM_THINK=false`), détection d'une réponse coupée (`done_reason: "length"`), documentation de la fenêtre de contexte et du choix sans streaming
+- Essai 13 : fenêtre réellement chargée de 4 096 tokens (et non 262 144), prompt d'indexation de 1 600 tokens, `think: true` refusé par `qwen3-vl:8b-instruct` (HTTP 400)
 
 
 
