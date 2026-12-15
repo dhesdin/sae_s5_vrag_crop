@@ -20,8 +20,34 @@ def _env_seconds(name: str, default: str) -> float:
         value = float(raw)
     except ValueError:
         raise ValueError(f"{name} must be a number of seconds, got {raw!r}") from None
-    if value <= 0:
+    # "not value > 0" rather than "value <= 0": float("nan") passes "value <= 0" (every comparison with nan is False)
+    if not value > 0:
         raise ValueError(f"{name} must be greater than 0, got {value}")
+    return value
+
+
+def _env_positive_int(name: str, default: str) -> int:
+    """Read a whole number of at least 1 from the environment, otherwise the app stops at startup."""
+    raw = os.getenv(name, default)
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ValueError(f"{name} must be a whole number, got {raw!r}") from None
+    if value < 1:
+        raise ValueError(f"{name} must be at least 1, got {value}")
+    return value
+
+
+def _env_non_negative(name: str, default: str) -> float:
+    """Read a number of at least 0 from the environment, otherwise the app stops at startup."""
+    raw = os.getenv(name, default)
+    try:
+        value = float(raw)
+    except ValueError:
+        raise ValueError(f"{name} must be a number, got {raw!r}") from None
+    # same nan trap as in _env_seconds; inf is refused too (it would put every named label first whatever its distance)
+    if not 0 <= value < float("inf"):
+        raise ValueError(f"{name} must be a finite number of at least 0, got {value}")
     return value
 
 
@@ -51,6 +77,13 @@ SEARCH_TIMEOUT_S = _env_seconds("VCROP_SEARCH_TIMEOUT_S", "10")
 INDEXING_TIMEOUT_S = _env_seconds("VCROP_INDEXING_TIMEOUT_S", "300")
 
 
-# ======== PARAMETERS ======== #
-ELEMENTS_PER_IMAGE = 10
-MAX_QUERY_LENGTH = 100
+# ======== SEARCH HYPERPARAMETERS ======== #
+# Chroma is asked for k * ELEMENTS_PER_IMAGE elements, then grouped by image, so that k distinct images come back
+ELEMENTS_PER_IMAGE = _env_positive_int("VCROP_ELEMENTS_PER_IMAGE", "10")
+
+# The query is cut to this number of characters before being embedded
+MAX_QUERY_LENGTH = _env_positive_int("VCROP_MAX_QUERY_LENGTH", "100")
+
+# Distance removed from an element whose label is named in the query (arbitrary value, not tuned).
+# 0 = pure vector ranking; distances are between 0 and 2, so 0.1 moves an element ahead of close neighbours only
+LABEL_BONUS = _env_non_negative("VCROP_LABEL_BONUS", "0.1")

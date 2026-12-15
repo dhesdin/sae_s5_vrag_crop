@@ -188,6 +188,9 @@ cp .env.example .env
 | `VCROP_VLM_THINK` | mode thinking du VLM (`true` ou `false`) ; `qwen3-vl:8b-instruct` ne le permet pas | `false` |
 | `VCROP_SEARCH_TIMEOUT_S` | délai d'attente d'Ollama pour une recherche, en secondes | `10` |
 | `VCROP_INDEXING_TIMEOUT_S` | délai d'attente d'Ollama pour décrire une image, en secondes | `300` |
+| `VCROP_ELEMENTS_PER_IMAGE` | éléments demandés à Chroma par image voulue (`k ×` cette valeur) | `10` |
+| `VCROP_MAX_QUERY_LENGTH` | nombre de caractères de la requête gardés avant l'embedding | `100` |
+| `VCROP_LABEL_BONUS` | distance retirée à un objet dont le label est dans la requête (0 = classement vectoriel seul) | `0.1` |
 
 Changer de modèle d'embedding oblige à tout réindexer : les vecteurs de deux
 modèles ne sont pas comparables.

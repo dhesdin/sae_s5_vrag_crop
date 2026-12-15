@@ -57,6 +57,12 @@ variables d'environnement ou un fichier `.env` à la racine
 | `VCROP_VLM_THINK` | Mode thinking du VLM, `true` ou `false` (`true` est refusé par `qwen3-vl:8b-instruct`, HTTP 400) | `false` |
 | `VCROP_SEARCH_TIMEOUT_S` | Délai d'attente d'Ollama pour une recherche (secondes, > 0) | `10` |
 | `VCROP_INDEXING_TIMEOUT_S` | Délai d'attente d'Ollama pour décrire une image (secondes, > 0) | `300` |
+| `VCROP_ELEMENTS_PER_IMAGE` | Éléments demandés à Chroma par image voulue, `k ×` cette valeur (entier ≥ 1) | `10` |
+| `VCROP_MAX_QUERY_LENGTH` | Caractères de la requête gardés avant l'embedding (entier ≥ 1) | `100` |
+| `VCROP_LABEL_BONUS` | Distance retirée à un objet dont le label est un mot de la requête (nombre ≥ 0 ; 0 = classement vectoriel seul) | `0.1` |
+
+Une valeur invalide (texte, nombre négatif, `2.5` pour un entier) arrête le
+backend au démarrage avec le nom de la variable dans le message d'erreur.
 
 !!! warning "Adresse factice dans `.env.example`"
     `.env.example` contient `VCROP_OLLAMA_URL=http://10.X.X.X:XXXX`, une
@@ -182,8 +188,9 @@ de `similarity` dans la réponse, distances arrondies) :
 | `matched` | texte de l'élément trouvé, qui explique pourquoi l'image remonte |
 
 Le classement retire 0,1 à la distance d'un objet dont le label est un mot
-entier de la requête (`LABEL_BONUS` dans `service/core.py`) : une image peut
-passer devant une autre dont la `distance` affichée est plus petite.
+entier de la requête (`VCROP_LABEL_BONUS`, lu dans `config.py`) : une image
+peut passer devant une autre dont la `distance` affichée est plus petite.
+Avec `VCROP_LABEL_BONUS=0`, le classement ne dépend plus que de la distance.
 
 ### Script d'évaluation
 
